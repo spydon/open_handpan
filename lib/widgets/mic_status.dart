@@ -56,7 +56,7 @@ class MicStatusBanner extends ConsumerWidget {
 }
 
 class LevelMeter extends StatelessWidget {
-  const LevelMeter({required this.input, this.width = 120, super.key});
+  const LevelMeter({required this.input, this.width = 240, super.key});
 
   final NoteInput input;
   final double width;

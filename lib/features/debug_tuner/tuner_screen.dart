@@ -60,8 +60,6 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Center(child: MicStatusBanner(input: _input)),
-            const SizedBox(height: 8),
-            Center(child: LevelMeter(input: _input, width: 240)),
             const SizedBox(height: 16),
             Text(
               last == null ? '–' : name(last.note),
