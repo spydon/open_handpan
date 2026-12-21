@@ -67,7 +67,7 @@ assets/icon/      the handpan photo the app icons are made from
 tool/             generate_icons.py and generate_feature_graphic.py: app icons
                   and Play Store images (need Pillow)
 screenshots/      Play Store phone screenshots: `flutter test screenshots/`
-                  writes them to build/screenshots/
+                  writes them to screenshots/images/
 ```
 
 ## Tests

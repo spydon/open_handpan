@@ -3,7 +3,7 @@
 //
 //   flutter test screenshots/
 //
-// Images are written to build/screenshots/. Fonts are loaded from the
+// Images are written to screenshots/images/. Fonts are loaded from the
 // Flutter SDK (Roboto, Material icons) and the system (DejaVu Sans for ♭,
 // Noto Color Emoji), since tests otherwise draw boxes instead of text.
 import 'dart:convert';
@@ -191,7 +191,7 @@ Future<void> _shoot(WidgetTester tester, String name) async {
   final bytes = await tester.runAsync(
     () => image!.toByteData(format: ui.ImageByteFormat.png),
   );
-  final file = File('build/screenshots/$name.png')
+  final file = File('screenshots/images/$name.png')
     ..parent.createSync(recursive: true);
   file.writeAsBytesSync(bytes!.buffer.asUint8List());
 }
