@@ -1,0 +1,79 @@
+# Open Handpan
+
+A free and open source handpan practice app. Open Handpan is a calm,
+Duolingo-style course: you play your real instrument and the phone
+**listens** to check that you play the right notes, in time. You never tap
+the phone while practising.
+
+It has no ads, no accounts and no subscriptions. Your progress stays on your
+device. Contributions are welcome: new lessons, songs, scales, translations
+and better note detection.
+
+- Lessons are grouped into sections and units that get harder step by step.
+- Each lesson gives 1–3 stars. You only get 3 if you play it without a miss.
+- Every unit ends with a song that is taught phrase by phrase.
+- There is a daily streak and a practice hub built from the notes you miss most.
+
+Only a **10-note D Kurd** (D3 | A3 B♭3 C4 D4 E4 F4 G4 A4 C5) is supported for
+now. See [CHECKLIST.md](CHECKLIST.md) for what is implemented and what is
+planned.
+
+## Running
+
+```sh
+flutter pub get
+flutter run -d chrome   # or an Android device
+```
+
+On first launch the app asks you to calibrate: stay quiet for two seconds,
+strike every note once, then tap the shell three times.
+
+Without a handpan you can turn on **Settings → Tap input** (on by default in
+debug builds) and tap the fields on screen. **Settings → Note detector** shows
+what the microphone hears.
+
+## How note detection works
+
+`lib/audio/` contains the pipeline:
+
+1. `OnsetAnalyzer` finds strikes with a spectral-flux onset detector.
+2. For each strike it subtracts the spectrum before the onset from the
+   spectrum after it, so only the energy *added* by the strike remains.
+   Handpan notes ring for a long time, so without this every new note would
+   look like a mix of all the notes before it.
+3. `NoteClassifier` compares that spectrum with templates of the 10 notes of
+   the scale (fundamental, octave and compound fifth). Calibration replaces
+   the templates with recordings of your instrument. Because the answer is
+   limited to the notes the instrument has, it doesn't make the octave
+   errors a free pitch tracker would (e.g. the D3 ding vs D4).
+4. A broadband attack without a tonal match is a percussive hit (tak).
+
+## Project layout
+
+```text
+lib/
+  audio/          microphone, onset detection, classification, sounds (flutter_soloud)
+  calibration/    calibration flow and stored profile
+  curriculum/     models, pattern DSL, song build-up generator, scoring
+    content/      the D Kurd 10 curriculum, one file per unit
+  features/       screens: home path, lesson player, results, calibration, settings, tuner, practice
+  instrument/     scale model and the D Kurd 10 layout
+  practice/       practice lesson generator
+  progress/       stars, streak, unlock rules, mistake history (shared_preferences)
+  widgets/        handpan diagram, staff notation, mic status
+```
+
+## Tests
+
+```sh
+flutter test
+```
+
+The detector tests use synthesised handpan tones. They have not yet been
+checked against recordings of a real instrument.
+
+## Licenses
+
+Code: MIT (see [LICENSE](LICENSE)). The Bravura music font
+(`assets/fonts/Bravura.otf`) is © Steinberg Media Technologies GmbH under the
+SIL Open Font License 1.1 (`assets/fonts/Bravura-OFL.txt`).
