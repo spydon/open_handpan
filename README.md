@@ -81,16 +81,27 @@ checked against recordings of a real instrument.
 
 ## Releasing
 
-CI (`.github/workflows/ci.yml`) analyzes and tests every push and pull request.
-
-To release, push a version tag:
+CI (`.github/workflows/ci.yml`) analyzes and tests every push and pull request,
+and checks that new commits follow
+[Conventional Commits](https://www.conventionalcommits.org) (`feat: …`,
+`fix(audio): …`, `docs: …`, `feat!: …` for breaking changes). Enable the same
+check locally with:
 
 ```sh
-git tag v0.2.0
-git push origin v0.2.0
+git config core.hooksPath .githooks
 ```
 
-`.github/workflows/release.yml` then checks the code and:
+Releases are cut with [Melos](https://melos.invertase.dev), which picks the next
+version from the commits since the last tag, updates `pubspec.yaml` and
+`CHANGELOG.md`, commits and tags `vX.Y.Z`:
+
+```sh
+dart pub global activate melos
+melos version --yes
+git push --follow-tags origin main
+```
+
+The pushed tag starts `.github/workflows/release.yml`, which checks the code and:
 
 - builds a signed app bundle and APK (kept as workflow artifacts) and uploads
   the bundle to Google Play,
