@@ -132,6 +132,14 @@ the same change that implements (or removes) something.
 - [x] Widget tests driving whole lessons through simulated input
 - [ ] Recorded real-handpan test fixtures for the detector
 
+## Release
+- [x] CI: analyze and test on every push and pull request
+- [x] Release workflow on version tags: signed app bundle and APK
+- [x] Web app deployed to GitHub Pages
+- [x] Google Play upload (internal track) when the service account secret is set
+- [ ] Play Console app created, first bundle uploaded by hand, service account added
+- [ ] Store listing (description, screenshots, privacy policy)
+
 ## Follow-ups
 - [ ] **Support other handpan scales.** Scale picker, per-scale curriculum (content is already index-based). 9/10-note D Kurd is done. Comes first among the follow-ups.
 - [ ] Bottom notes / mutant layouts

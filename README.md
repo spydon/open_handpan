@@ -76,6 +76,40 @@ flutter test
 The detector tests use synthesised handpan tones. They have not yet been
 checked against recordings of a real instrument.
 
+## Releasing
+
+CI (`.github/workflows/ci.yml`) analyzes and tests every push and pull request.
+
+To release, push a version tag:
+
+```sh
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+`.github/workflows/release.yml` then checks the code and:
+
+- builds a signed app bundle and APK (kept as workflow artifacts) and uploads
+  the bundle to Google Play,
+- deploys the web app to <https://spydon.github.io/open_handpan/>.
+
+The version comes from the tag; the Android version code is
+`major * 10000 + minor * 100 + patch`.
+
+Repository secrets and variables:
+
+| Name | What it is |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Upload keystore, base64 encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | Its store and key password |
+| `ANDROID_KEY_ALIAS` | Key alias in the keystore |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Play service account key; without it the Play upload is skipped |
+| `PLAY_TRACK` (variable) | Play track, default `internal` |
+| `PLAY_RELEASE_STATUS` (variable) | `draft` (default, needed until the app is published) or `completed` |
+
+For signed release builds locally, create `android/key.properties` (ignored by
+git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+
 ## Licenses
 
 Code: MIT (see [LICENSE](LICENSE)). The Bravura music font
