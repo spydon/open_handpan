@@ -73,5 +73,9 @@ for size in (192, 512):
     save(compose(size, 0.72), f'web/icons/Icon-maskable-{size}.png')
 save(compose(64, 0.96, background=None), 'web/favicon.png')
 
+# Google Play listing icon: 512x512, full-bleed square (Play rounds the
+# corners itself).
+save(compose(512, 0.84).convert('RGB'), 'assets/icon/play_store_icon.png')
+
 # Small logo shown in the app itself (top bar of the home screen).
 save(compose(192, 1, background=None), 'assets/icon/logo.png')
