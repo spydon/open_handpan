@@ -157,7 +157,9 @@ class NoteInput {
           sampleRate: 44100,
           numChannels: 1,
           androidConfig: AndroidRecordConfig(
-            audioSource: AndroidAudioSource.unprocessed,
+            // The `unprocessed` source returns pure silence on some phones
+            // (e.g. Fairphone 6), so use the plain microphone.
+            audioSource: AndroidAudioSource.mic,
             manageBluetooth: false,
           ),
         ),
