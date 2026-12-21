@@ -64,7 +64,8 @@ lib/
   progress/       stars, streak, unlock rules, mistake history (shared_preferences)
   widgets/        handpan diagram, staff notation, mic status
 assets/icon/      the handpan photo the app icons are made from
-tool/             generate_icons.py: Android and web icons (needs Pillow)
+tool/             generate_icons.py and generate_feature_graphic.py: app icons
+                  and Play Store images (need Pillow)
 ```
 
 ## Tests
