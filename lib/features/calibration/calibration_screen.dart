@@ -32,9 +32,18 @@ class _CalibrationScreenState extends ConsumerState<CalibrationScreen> {
   Future<void> _save() async {
     final result = _controller.result;
     if (result != null) {
+      _controller.restoreTo = result;
       await ref.read(calibrationProvider.notifier).save(result);
     }
-    if (mounted) context.go('/');
+    if (mounted) _leave();
+  }
+
+  void _leave() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
   }
 
   @override
@@ -59,7 +68,7 @@ class _CalibrationScreenState extends ConsumerState<CalibrationScreen> {
                     const SizedBox(height: 24),
                     FilledButton(onPressed: c.begin, child: Text(l10n.begin)),
                     TextButton(
-                      onPressed: () => context.go('/'),
+                      onPressed: _leave,
                       child: Text(l10n.calibrationSkip),
                     ),
                   ],

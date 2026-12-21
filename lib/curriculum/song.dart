@@ -64,31 +64,48 @@ Section songSection(Song song) {
     windowMs: 140,
   );
 
-  List<Exercise> learnPhrase(String phrase, int seed) => [
-    if (song.byEar)
-      EarTraining(notes(phrase), instruction: 'Listen, then play it back')
-    else
-      seq(phrase, instruction: 'Play the phrase'),
-    if (song.byEar)
-      EarTraining(notes(phrase), instruction: 'Once more, by ear')
-    else
-      seq(phrase, instruction: 'Again, a bit more fluent'),
-    memory(phrase, previewMs: 1500 + 300 * notes(phrase).length),
-    inTime(phrase, slowBpm),
-    inTime(phrase, slowBpm),
-  ];
+  List<Exercise> learnPhrase(String phrase) {
+    // Untimed steps only practise the pitched notes; taks come in time.
+    final pitched = withoutTaks(phrase);
+    return [
+      if (notes(pitched).isNotEmpty) ...[
+        if (song.byEar)
+          EarTraining(notes(pitched), instruction: 'Listen, then play it back')
+        else
+          seq(pitched, instruction: 'Play the phrase'),
+        if (song.byEar)
+          EarTraining(notes(pitched), instruction: 'Once more, by ear')
+        else
+          seq(pitched, instruction: 'Again, a bit more fluent'),
+        memory(pitched, previewMs: 1500 + 300 * notes(pitched).length),
+      ],
+      inTime(phrase, slowBpm),
+      inTime(phrase, slowBpm),
+    ];
+  }
 
+  final opening = withoutTaks(song.phrases.first);
   final lessons = <Lesson>[
     lesson('$id.meet', 'Listen & meet', [
-      ...findNotes(distinct, count: distinct.length * 2, seed: stableHash(id)),
-      seq(song.phrases.first, instruction: 'The opening of the song'),
+      if (distinct.isNotEmpty)
+        ...findNotes(
+          distinct,
+          count: distinct.length * 2,
+          seed: stableHash(id),
+        ),
+      if (notes(opening).isNotEmpty)
+        seq(opening, instruction: 'The opening of the song')
+      else
+        inTime(song.phrases.first, slowBpm),
     ]),
+    // Phrases that repeat an earlier one are not taught again.
     for (var i = 0; i < song.phrases.length; i++)
-      lesson(
-        '$id.p${i + 1}',
-        'Phrase ${i + 1}',
-        learnPhrase(song.phrases[i], i),
-      ),
+      if (!song.phrases.sublist(0, i).contains(song.phrases[i]))
+        lesson(
+          '$id.p${i + 1}',
+          'Phrase ${i + 1}',
+          learnPhrase(song.phrases[i]),
+        ),
   ];
 
   // Join neighbouring pairs, then halves.
@@ -98,8 +115,11 @@ Section songSection(Song song) {
       final joined = '${p[i]} ${p[i + 1]}';
       lessons.add(
         lesson('$id.j${i + 1}', 'Phrases ${i + 1}–${i + 2}', [
-          seq(joined, instruction: 'Connect the phrases'),
-          memory(joined, previewMs: 2000 + 250 * notes(joined).length),
+          if (withoutTaks(joined) case final pitched
+              when notes(pitched).isNotEmpty) ...[
+            seq(pitched, instruction: 'Connect the phrases'),
+            memory(pitched, previewMs: 2000 + 250 * notes(pitched).length),
+          ],
           inTime(joined, slowBpm),
           inTime(joined, (song.bpm * 0.85).round()),
         ]),

@@ -38,7 +38,7 @@ class SoundService {
   final NoteInput input;
   final double Function() referenceA4;
 
-  final Map<int, AudioSource> _notes = {};
+  final Map<int, Future<AudioSource>> _notes = {};
   AudioSource? _click;
   AudioSource? _accentClick;
   Future<bool>? _initializing;
@@ -68,15 +68,23 @@ class SoundService {
   }
 
   Future<AudioSource?> _note(int index) async {
+    if (index < 0 || index >= scale.length) return null;
     final reference = referenceA4();
     if (_loadedReference != reference) {
-      for (final source in _notes.values) {
-        await SoLoud.instance.disposeSource(source);
-      }
+      final old = _notes.values.toList();
       _notes.clear();
       _loadedReference = reference;
+      for (final source in old) {
+        try {
+          await SoLoud.instance.disposeSource(await source);
+        } on Object catch (_) {}
+      }
     }
-    if (_notes[index] case final source?) return source;
+    // Cache the future so overlapping calls share one load.
+    return _notes[index] ??= _load(index, reference);
+  }
+
+  Future<AudioSource> _load(int index, double reference) {
     final frequency = scale[index].frequency * reference / 440;
     final samples = synthesizeNote(
       frequency,
@@ -90,11 +98,10 @@ class SoundService {
     for (var i = 0; i < fade; i++) {
       samples[samples.length - 1 - i] *= i / fade;
     }
-    final source = await SoLoud.instance.loadMem(
+    return SoLoud.instance.loadMem(
       'note_$index.wav',
       encodeWav(samples, _sampleRate),
     );
-    return _notes[index] = source;
   }
 
   Float64List _clickSamples(double frequency, double amplitude) {
@@ -124,7 +131,8 @@ class SoundService {
     if (!await _ensureInitialized()) return;
     input.muteFor(gap * notes.length + const Duration(milliseconds: 600));
     for (final note in notes) {
-      final source = await _note(note);
+      // Taks (and rests) have no example sound.
+      final source = note < 0 ? null : await _note(note);
       if (source != null) SoLoud.instance.play(source);
       await Future<void>.delayed(gap);
     }
@@ -143,8 +151,11 @@ class SoundService {
   Future<void> warmUp() => _ensureInitialized();
 
   void dispose() {
-    for (final source in [..._notes.values, ?_click, ?_accentClick]) {
+    for (final source in [?_click, ?_accentClick]) {
       unawaited(SoLoud.instance.disposeSource(source));
+    }
+    for (final source in _notes.values) {
+      unawaited(source.then(SoLoud.instance.disposeSource, onError: (_) {}));
     }
   }
 }

@@ -19,6 +19,9 @@ void main() {
     expect(gate.accept(ms(150), -18), isTrue);
     // A quiet ghost note later on is fine too.
     expect(gate.accept(ms(700), -32), isTrue);
+    // A ghost note an eighth after a tak at 88 bpm still counts.
+    expect(gate.accept(ms(1000), -15), isTrue);
+    expect(gate.accept(ms(1341), -28), isTrue);
   });
 
   test('rejects onsets far below recent strikes', () {

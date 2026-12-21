@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../instrument/handpan_scale.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 
 enum FieldMark {
@@ -58,13 +60,22 @@ class HandpanDiagram extends StatelessWidget {
                     if (note != null) onTap!(note);
                   },
             child: Semantics(
-              label: 'Handpan diagram',
+              label: AppLocalizations.of(context).handpanDiagram,
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
                 duration: const Duration(milliseconds: 250),
                 key: ValueKey(marks.toString()),
-                builder: (context, t, _) =>
-                    CustomPaint(size: size, painter: painter..pulse = t),
+                // A new painter per frame so the animation repaints.
+                builder: (context, t, _) => CustomPaint(
+                  size: size,
+                  painter: _HandpanPainter(
+                    scale: scale,
+                    marks: marks,
+                    showNames: showNames,
+                    textStyle: painter.textStyle,
+                    pulse: t,
+                  ),
+                ),
               ),
             ),
           );
@@ -100,13 +111,16 @@ class _HandpanPainter extends CustomPainter {
     required this.marks,
     required this.showNames,
     required this.textStyle,
+    this.pulse = 1,
   });
 
   final HandpanScale scale;
   final Map<int, FieldMark> marks;
   final bool showNames;
   final TextStyle textStyle;
-  double pulse = 1;
+
+  /// Progress of the mark animation, 0..1.
+  final double pulse;
 
   List<_Field> _fields(Size size) {
     final center = size.center(Offset.zero);
@@ -249,5 +263,9 @@ class _HandpanPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HandpanPainter old) =>
-      old.marks != marks || old.pulse != pulse || old.showNames != showNames;
+      old.scale != scale ||
+      !mapEquals(old.marks, marks) ||
+      old.pulse != pulse ||
+      old.showNames != showNames ||
+      old.textStyle != textStyle;
 }

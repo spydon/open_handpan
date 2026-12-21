@@ -16,8 +16,8 @@ and better note detection.
 
 Only the **D Kurd** is supported for now, with **9 or 10 notes**
 (D3 | A3 B♭3 C4 D4 E4 F4 G4 A4, plus C5 on the 10-note), turned with either one
-note or two notes towards you. You pick these on first launch or in settings. See [CHECKLIST.md](CHECKLIST.md) for what is implemented and what is
-planned.
+note or two notes towards you. You pick these on first launch or in settings.
+See [CHECKLIST.md](CHECKLIST.md) for what is implemented and what is planned.
 
 ## Running
 
@@ -26,8 +26,9 @@ flutter pub get
 flutter run -d chrome   # or an Android device
 ```
 
-On first launch the app asks you to calibrate: stay quiet for two seconds,
-strike every note once, then tap the shell three times.
+On first launch the app asks which D Kurd you have (9 or 10 notes, and how it
+is turned), then asks you to calibrate: stay quiet for two seconds, strike
+every note once, then tap the shell three times.
 
 Without a handpan you can turn on **Settings → Tap input** (on by default in
 debug builds) and tap the fields on screen. **Settings → Note detector** shows
@@ -42,8 +43,8 @@ what the microphone hears.
    spectrum after it, so only the energy *added* by the strike remains.
    Handpan notes ring for a long time, so without this every new note would
    look like a mix of all the notes before it.
-3. `NoteClassifier` compares that spectrum with templates of the 10 notes of
-   the scale (fundamental, octave and compound fifth). Calibration replaces
+3. `NoteClassifier` compares that spectrum with templates of the 9 or 10 notes
+   of the scale (fundamental, octave and compound fifth). Calibration replaces
    the templates with recordings of your instrument. Because the answer is
    limited to the notes the instrument has, it doesn't make the octave
    errors a free pitch tracker would (e.g. the D3 ding vs D4).

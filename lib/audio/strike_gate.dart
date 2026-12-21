@@ -4,7 +4,7 @@
 class StrikeGate {
   StrikeGate({
     required this.minLoudnessDb,
-    this.shadowMs = 350,
+    this.shadowMs = 250,
     this.shadowDb = 12,
     this.belowPeakDb = 30,
     this.peakDecayDbPerSecond = 8,

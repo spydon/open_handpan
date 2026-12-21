@@ -99,8 +99,19 @@ class LessonSession extends ChangeNotifier {
     return position < notes.length ? notes[position] : null;
   }
 
-  void _startExercise() {
+  final List<Timer> _clickTimers = [];
+  bool _disposed = false;
+
+  void _cancelTimers() {
     _timer?.cancel();
+    for (final t in _clickTimers) {
+      t.cancel();
+    }
+    _clickTimers.clear();
+  }
+
+  void _startExercise() {
+    _cancelTimers();
     position = 0;
     _currentMissed = false;
     results
@@ -135,11 +146,17 @@ class LessonSession extends ChangeNotifier {
 
   /// Ear training: play the phrase (again).
   Future<void> present() async {
+    if (finished || _disposed) return;
     final current = exercise;
     if (current is! EarTraining) return;
+    // Hearing it again is fine while playing, but not once it is done.
+    if (phase == ExercisePhase.done || phase == ExercisePhase.presenting) {
+      return;
+    }
     phase = ExercisePhase.presenting;
     notifyListeners();
     await effects.playSequence(current.notes);
+    if (_disposed || finished) return;
     if (exercise == current && phase == ExercisePhase.presenting) {
       phase = ExercisePhase.playing;
       notifyListeners();
@@ -162,11 +179,14 @@ class LessonSession extends ChangeNotifier {
         final at =
             rhythmStartUs! -
             ((rhythm.countInBeats - i) * msPerBeat * 1000).round();
-        Timer(Duration(microseconds: at - nowUs()), () {
-          if (exercise == rhythm && phase == ExercisePhase.countIn) {
-            effects.click(accent: i == 0);
-          }
-        });
+        _clickTimers.add(
+          Timer(Duration(microseconds: at - nowUs()), () {
+            if (_disposed || finished) return;
+            if (exercise == rhythm && phase == ExercisePhase.countIn) {
+              effects.click(accent: i == 0);
+            }
+          }),
+        );
       }
     }
     _timer = Timer.periodic(const Duration(milliseconds: 30), (_) {
@@ -188,13 +208,19 @@ class LessonSession extends ChangeNotifier {
         beat >= -rhythm.windowMs / rhythm.msPerBeat) {
       phase = ExercisePhase.playing;
     }
-    final endBeat = rhythm.lengthInBeats + rhythm.windowMs / rhythm.msPerBeat;
+    // Detection reports a strike ~250 ms after it happened, so wait a bit
+    // longer than the timing window before judging.
+    final endBeat =
+        rhythm.lengthInBeats +
+        (rhythm.windowMs + _detectionDelayMs) / rhythm.msPerBeat;
     if (phase == ExercisePhase.playing && beat > endBeat) {
       _timer?.cancel();
       _finishRhythm(rhythm);
     }
     notifyListeners();
   }
+
+  static const _detectionDelayMs = 350;
 
   void _finishRhythm(Rhythm rhythm) {
     final results = judgeRhythm(rhythm, rhythmPlayed);
@@ -208,11 +234,12 @@ class LessonSession extends ChangeNotifier {
     }
     for (var i = 0; i < results.length; i++) {
       final note = results[i].expected.note;
+      final previous = i > 0 ? results[i - 1].expected.note : null;
       if (note >= 0) {
         effects.recordNote(
           note,
           missed: !results[i].hit,
-          previous: i > 0 ? results[i - 1].expected.note : null,
+          previous: previous != null && previous >= 0 ? previous : null,
         );
       }
     }
@@ -238,8 +265,16 @@ class LessonSession extends ChangeNotifier {
         notifyListeners();
       case Improvisation():
         if (phase != ExercisePhase.playing || event.note < 0) return;
+        if (_inRefractory(event)) return;
+        _lastAcceptedUs = event.timeUs;
         improvised.add(event.note);
-        lastCorrect = event.note;
+        if (current.allowedNotes.contains(event.note)) {
+          lastCorrect = event.note;
+          wrongNote = null;
+        } else {
+          wrongNote = event.note;
+          lastCorrect = null;
+        }
         if (improvised.length >= current.noteCount) {
           final results = judgeImprovisation(current, improvised);
           improvisationResults = results;
@@ -281,19 +316,26 @@ class LessonSession extends ChangeNotifier {
   /// the bloom of that strike rather than a new one.
   static const _refractoryUs = 150000;
 
+  bool _inRefractory(NoteEvent event) =>
+      !event.simulated &&
+      _lastAcceptedUs != null &&
+      event.timeUs - _lastAcceptedUs! < _refractoryUs;
+
   void _onOrderedEvent(NoteEvent event) {
     final target = currentTarget;
     if (target == null) return;
-    if (!event.simulated &&
-        _lastAcceptedUs != null &&
-        event.timeUs - _lastAcceptedUs! < _refractoryUs) {
-      return;
-    }
+    if (_inRefractory(event)) return;
     final notes = orderedNotes;
     final previous = position > 0 ? notes[position - 1] : null;
     if (event.matches(target, previousExpected: previous)) {
       results[position] = !_currentMissed;
-      effects.recordNote(target, missed: _currentMissed, previous: previous);
+      if (target >= 0) {
+        effects.recordNote(
+          target,
+          missed: _currentMissed,
+          previous: previous != null && previous >= 0 ? previous : null,
+        );
+      }
       lastCorrect = target;
       wrongNote = null;
       _currentMissed = false;
@@ -331,16 +373,27 @@ class LessonSession extends ChangeNotifier {
   /// Skips an exercise the player cannot do (counts as all wrong).
   void skip() {
     if (finished) return;
-    _timer?.cancel();
+    _cancelTimers();
     if (phase != ExercisePhase.done) {
+      // Skipped notes are mistakes too, so they come up in practice.
+      final notes = orderedNotes;
+      for (var i = position; i < notes.length; i++) {
+        if (notes[i] >= 0) effects.recordNote(notes[i], missed: true);
+      }
       _completeExercise(0, exercise.promptCount);
     }
     next();
   }
 
   @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
   void dispose() {
-    _timer?.cancel();
+    _disposed = true;
+    _cancelTimers();
     _subscription.cancel();
     super.dispose();
   }

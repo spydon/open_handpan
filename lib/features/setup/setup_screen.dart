@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app.dart';
 import '../../instrument/instrument_setup.dart';
 import '../../instrument/scales/d_kurd.dart';
 import '../../l10n/app_localizations.dart';
+import '../../progress/progress.dart';
 import '../../theme.dart';
 import '../../widgets/handpan_diagram.dart';
 
@@ -25,6 +27,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   Future<void> _done() async {
     await ref.read(instrumentSetupProvider.notifier).set(_setup);
+    if (widget.firstLaunch) {
+      await ref.read(sharedPreferencesProvider).setBool(onboardedKey, true);
+    }
     if (!mounted) return;
     if (widget.firstLaunch) {
       context.go('/calibration');

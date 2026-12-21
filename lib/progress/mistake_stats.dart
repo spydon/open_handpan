@@ -42,6 +42,9 @@ class MistakeStats {
   static String transitionKey(int from, int to) => '$from-$to';
 
   MistakeStats recordNote(int note, {required bool missed, int? previous}) {
+    // Only pitched notes; taks (-1) are not practised by note.
+    if (note < 0) return this;
+    if (previous != null && previous < 0) previous = null;
     final newNotes = Map<int, Counter>.of(notes);
     newNotes[note] = (notes[note] ?? const Counter()).add(missed: missed);
     final newTransitions = Map<String, Counter>.of(transitions);
@@ -58,17 +61,27 @@ class MistakeStats {
   List<int> weakestNotes() {
     final entries = notes.entries.toList()
       ..sort((a, b) => b.value.weakness.compareTo(a.value.weakness));
-    return [for (final e in entries) e.key];
+    return [
+      for (final e in entries)
+        if (e.key >= 0) e.key,
+    ];
   }
 
   /// Transitions sorted from weakest to strongest, as `(from, to)` records.
   List<(int, int)> weakestTransitions() {
     final entries = transitions.entries.toList()
       ..sort((a, b) => b.value.weakness.compareTo(a.value.weakness));
-    return [
-      for (final e in entries)
-        (int.parse(e.key.split('-')[0]), int.parse(e.key.split('-')[1])),
-    ];
+    return [for (final e in entries) ?_parseTransition(e.key)];
+  }
+
+  /// Parses `"from-to"`; older versions could store taks (`-1`), skip those.
+  static (int, int)? _parseTransition(String key) {
+    final parts = key.split('-');
+    if (parts.length != 2) return null;
+    final from = int.tryParse(parts[0]);
+    final to = int.tryParse(parts[1]);
+    if (from == null || to == null || from < 0 || to < 0) return null;
+    return (from, to);
   }
 
   Map<String, dynamic> toJson() => {

@@ -19,52 +19,52 @@ final unitB = Unit(
           seq('1R 2L 3R 4L', instruction: 'Follow the R and L hints'),
           seq('4L 5R 6L 7R 8L 9R'),
           seq('9R 8L 7R 6L 5R 4L'),
-          rhythm('0R 4L 0R 5L', bpm: 60, repeat: 2),
+          rhythm('0R 4L 0R 6L', bpm: 60, repeat: 2),
           rhythm('4L 5R 4L 5R', bpm: 65, repeat: 2),
           rhythm('1R 2L 3R 4L 5R 6L 7R 8L', bpm: 70),
         ]),
         lesson('b1.l2', 'Ding pulse', [
           rhythm(
-            '0L 4R 0L 5R 0L 6R 0L 5R',
+            '0L 3R 0L 5R 0L 7R 0L 5R',
             bpm: 60,
             instruction: 'Left hand keeps the ding, right hand sings',
           ),
-          rhythm('0L 6R 0L 7R 0L 8R 0L 6R', bpm: 65),
-          rhythm('0L 4R:1/2 5R:1/2 0L 6R', bpm: 60, repeat: 2),
-          rhythm('0L 8R:1/2 7R:1/2 0L 6R', bpm: 65, repeat: 2),
+          rhythm('0L 5R 0L 7R 0L 9R 0L 7R', bpm: 65),
+          rhythm('0L 3R:1/2 5R:1/2 0L 7R', bpm: 60, repeat: 2),
+          rhythm('0L 9R:1/2 7R:1/2 0L 5R', bpm: 65, repeat: 2),
         ]),
         lesson('b1.l3', 'Off-beat pulse', [
           rhythm(
-            '4R 0L 5R 0L 6R 0L 5R 0L',
+            '3R 0L 5R 0L 7R 0L 5R 0L',
             bpm: 65,
             instruction: 'Now the ding answers the melody',
           ),
           rhythm(
-            '4R:1/2 0L:1/2 5R:1/2 0L:1/2 6R:1/2 0L:1/2 5R:1/2 0L:1/2',
+            '3R:1/2 0L:1/2 5R:1/2 0L:1/2 7R:1/2 0L:1/2 5R:1/2 0L:1/2',
             bpm: 60,
             repeat: 2,
           ),
           rhythm(
-            '8R:1/2 0L:1/2 7R:1/2 0L:1/2 6R:1/2 0L:1/2 4R:1/2 0L:1/2',
+            '9R:1/2 0L:1/2 7R:1/2 0L:1/2 5R:1/2 0L:1/2 3R:1/2 0L:1/2',
             bpm: 65,
             repeat: 2,
           ),
         ]),
         lesson('b1.l4', 'Two voices', [
-          rhythm('0L 4R 5R 6R 0L 8R 7R 6R', bpm: 70, repeat: 2),
-          rhythm('0L 6R 5R 4R 0L 3R 4R 1R', bpm: 70, repeat: 2),
-          rhythm('0L 4R:1/2 6R:1/2 8R 7R 0L 6R:1/2 5R:1/2 4R -', bpm: 75),
-          rhythm('0L 8R 0L 9R 0L 8R:1/2 7R:1/2 6R 4R', bpm: 75),
+          rhythm('0L 3R 5R 7R 0L 9R 7R 5R', bpm: 70, repeat: 2),
+          rhythm('0L 7R 5R 3R 0L 1R 3R 5R', bpm: 70, repeat: 2),
+          rhythm('0L 3R:1/2 5R:1/2 7R 9R 0L 7R:1/2 5R:1/2 3R -', bpm: 75),
+          rhythm('0L 7R 0L 9R 0L 7R:1/2 5R:1/2 3R 1R', bpm: 75),
         ]),
         lesson('b1.cp', 'Checkpoint', [
           seq('1R 2L 3R 4L 5R 6L 7R 8L 9R'),
-          rhythm('0L 4R 0L 5R 0L 6R 0L 5R', bpm: 70),
+          rhythm('0L 3R 0L 5R 0L 7R 0L 5R', bpm: 70),
           rhythm(
-            '4R:1/2 0L:1/2 5R:1/2 0L:1/2 6R:1/2 0L:1/2 5R:1/2 0L:1/2',
+            '3R:1/2 0L:1/2 5R:1/2 0L:1/2 7R:1/2 0L:1/2 5R:1/2 0L:1/2',
             bpm: 65,
             repeat: 2,
           ),
-          rhythm('0L 4R 5R 6R 0L 8R 7R 6R', bpm: 75, repeat: 2),
+          rhythm('0L 3R 5R 7R 0L 9R 7R 5R', bpm: 75, repeat: 2),
         ], checkpoint: true),
       ],
     ),
@@ -99,13 +99,13 @@ final unitB = Unit(
           rhythm('1 9 1 9', bpm: 60, repeat: 2),
           rhythm('0 4 1 8 3 9 0 -', bpm: 65),
           rhythm('1 8 2 9 1 8 2 9', bpm: 70),
-          rhythm('1:1/2 9:1/2 2:1/2 8:1/2 3:1/2 7:1/2 4 -', bpm: 65, repeat: 2),
+          rhythm('1:1/2 9:1/2 2:1/2 8:1/2 3:1/2 7:1/2 4', bpm: 65, repeat: 2),
         ]),
         lesson('b2.cp', 'Checkpoint', [
           seq('0 4 1 8 3 9'),
           seq('1 9 2 8 3 7 4 6 5'),
           rhythm('1 8 2 9 1 8 2 9', bpm: 75),
-          rhythm('1:1/2 9:1/2 2:1/2 8:1/2 3:1/2 7:1/2 4 -', bpm: 70, repeat: 2),
+          rhythm('1:1/2 9:1/2 2:1/2 8:1/2 3:1/2 7:1/2 4', bpm: 70, repeat: 2),
         ], checkpoint: true),
       ],
     ),
@@ -131,12 +131,12 @@ final unitB = Unit(
         ]),
         lesson('b3.l2', 'Neighbour rolls', [
           rhythm(
-            '4L:1/2 5R:1/2 4L:1/2 5R:1/2 4L:1/2 5R:1/2 4L -:1/2',
+            '4L:1/2 5R:1/2 4L:1/2 5R:1/2 4L:1/2 5R:1/2 4L',
             bpm: 60,
             repeat: 2,
           ),
           rhythm(
-            '6L:1/2 7R:1/2 6L:1/2 7R:1/2 8L:1/2 9R:1/2 8L -:1/2',
+            '6L:1/2 7R:1/2 6L:1/2 7R:1/2 8L:1/2 9R:1/2 8L',
             bpm: 60,
             repeat: 2,
           ),
@@ -164,7 +164,7 @@ final unitB = Unit(
             bpm: 100,
           ),
         ]),
-        lesson('b3.l4', 'Flams and rolls', [
+        lesson('b3.l4', 'Fast rolls', [
           rhythm(
             '0 4L:1/4 5R:1/4 6L:1/4 5R:1/4 0 6L:1/4 7R:1/4 8L:1/4 7R:1/4',
             bpm: 60,
@@ -240,25 +240,27 @@ final unitB = Unit(
     ),
     // "Ode to Joy" (Beethoven, 1824), arranged in C major so it fits the
     // D Kurd: C4=3 D4=4 E4=5 F4=6 G4=7. Original (in C):
-    //   E E F G | G F E D | C C D E | E. D D  (phrase 1 + 2)
-    //   E E F G | G F E D | C C D E | D. C C  (phrase 5 + 6)
-    //   D D E C | D E/F/ E C | D E/F/ E D | C D G, (bridge, phrases 3 + 4)
-    // The long notes at the end of phrases are shortened and the ding (left
-    // hand) fills the space, and the low G of the bridge is replaced by the
-    // ding, so the left hand keeps a pulse under the melody.
+    //   E E F G | G F E D | C C D E | E. D D  (phrases 1 + 2)
+    //   E E F G | G F E D | C C D E | D. C C  (phrases 3 + 4, again 7 + 8)
+    //   D D E C | D E/F/ E C | D E/F/ E D | C D G, (bridge, phrases 5 + 6)
+    // The long notes at the end of phrases are shortened and the ding fills
+    // the space, and the low G of the bridge is replaced by the ding. Each
+    // hand plays the notes on its side (left: D F, right: C E G).
     songSection(
       const Song(
         id: 'b.song',
         title: 'Ode to Joy',
-        description: 'Melody in the right hand, ding pulse in the left.',
+        description: 'Each hand plays its side; the ding closes phrases.',
         bpm: 84,
         phrases: [
-          '5R 5R 6R 7R 7R 6R 5R 4R',
-          '3R 3R 4R 5R 5R:3/2 4R:1/2 4R 0L',
-          '4R 4R 5R 3R 4R 5R:1/2 6R:1/2 5R 3R',
-          '4R 5R:1/2 6R:1/2 5R 4R 3R 4R 0L:2',
-          '5R 5R 6R 7R 7R 6R 5R 4R',
-          '3R 3R 4R 5R 4R:3/2 3R:1/2 3R 0L',
+          '5R 5R 6L 7R 7R 6L 5R 4L',
+          '3R 3R 4L 5R 5R:3/2 4L:1/2 4L 0R',
+          '5R 5R 6L 7R 7R 6L 5R 4L',
+          '3R 3R 4L 5R 4L:3/2 3R:1/2 3R 0L',
+          '4L 4L 5R 3R 4L 5R:1/2 6L:1/2 5R 3R',
+          '4L 5R:1/2 6L:1/2 5R 4L 3R 4L 0R:2',
+          '5R 5R 6L 7R 7R 6L 5R 4L',
+          '3R 3R 4L 5R 4L:3/2 3R:1/2 3R 0L',
         ],
       ),
     ),

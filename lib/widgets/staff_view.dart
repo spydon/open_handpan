@@ -33,7 +33,7 @@ class StaffView extends StatelessWidget {
     required this.notes,
     this.playhead,
     this.barLines = const [],
-    this.height = 120,
+    this.height = 136,
     super.key,
   });
 
@@ -139,10 +139,10 @@ class _StaffPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final space = size.height / 9;
-    // Bottom line sits a bit below the middle to leave room for ledger lines
-    // above (the high notes).
-    final bottom = size.height * 0.7;
+    // Room above the staff for the highest notes' ledger lines and accents,
+    // and below it for the ding and hand letters.
+    final space = size.height / 11.5;
+    final bottom = space * 8;
     final linePaint = Paint()
       ..color = color.withValues(alpha: 0.6)
       ..strokeWidth = 1;
@@ -218,13 +218,14 @@ class _StaffPainter extends CustomPainter {
         _glyph(canvas, _noteheadBlack, Offset(x - space * 0.6, y), fontSize, c);
       }
       if (n.dynamic == Dynamic.accent) {
-        _glyph(
-          canvas,
-          _accent,
-          Offset(x - space * 0.55, bottom - 5.5 * space),
-          fontSize,
-          c,
-        );
+        // Above the staff, or above the note when it is higher.
+        final noteY = n.note == tak
+            ? bottom - 3.5 * space
+            : bottom - _step(scale[n.note].midi) * space / 2;
+        final y = noteY - 1.4 * space < bottom - 5 * space
+            ? noteY - 1.4 * space
+            : bottom - 5 * space;
+        _glyph(canvas, _accent, Offset(x - space * 0.55, y), fontSize, c);
       }
       if (n.hand != null) {
         final painter = TextPainter(

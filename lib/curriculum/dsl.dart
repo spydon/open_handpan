@@ -102,6 +102,12 @@ List<RhythmHit> hits(String pattern, {double startBeat = 0}) {
   return result;
 }
 
+/// The pattern without its taks (`T` tokens), for untimed exercises.
+String withoutTaks(String pattern) => pattern
+    .split(RegExp(r'\s+'))
+    .where((t) => t.isNotEmpty && !t.startsWith('T'))
+    .join(' ');
+
 /// Total length of a pattern in beats.
 double patternBeats(String pattern) =>
     parsePattern(pattern).fold(0, (sum, p) => sum + p.beats);

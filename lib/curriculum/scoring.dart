@@ -59,40 +59,82 @@ class RhythmHitResult {
   double? get offsetMs => matched == null ? null : matched!.timeMs - expectedMs;
 }
 
-/// Matches detected hits to expected hits. Each expected hit takes the
-/// closest unused detected hit with the right note inside the window.
+/// Matches detected hits to expected hits one-to-one, keeping both in time
+/// order: as many expected hits as possible get a detected hit with the right
+/// note inside the window, and among those matchings the one closest in time
+/// wins.
 List<RhythmHitResult> judgeRhythm(Rhythm rhythm, List<TimedHit> played) {
-  final used = <int>{};
-  final results = <RhythmHitResult>[];
-  for (final expected in rhythm.hits) {
-    final expectedMs = expected.beat * rhythm.msPerBeat;
-    int? best;
-    var bestDistance = double.infinity;
-    for (var i = 0; i < played.length; i++) {
-      if (used.contains(i)) continue;
-      final p = played[i];
-      if (p.note != expected.note) continue;
-      final distance = (p.timeMs - expectedMs).abs();
-      if (distance <= rhythm.windowMs && distance < bestDistance) {
-        best = i;
-        bestDistance = distance;
-      }
-    }
-    if (best != null) used.add(best);
-    results.add(
-      RhythmHitResult(
-        expected: expected,
-        expectedMs: expectedMs,
-        matched: best == null ? null : played[best],
-      ),
-    );
+  final expected = rhythm.hits;
+  final expectedMs = [for (final h in expected) h.beat * rhythm.msPerBeat];
+  final order = List.generate(played.length, (i) => i)
+    ..sort((a, b) => played[a].timeMs.compareTo(played[b].timeMs));
+  final n = expected.length, m = order.length;
+  // best[i][j]: (matches, -distance) using expected[i..] and played[j..].
+  final matches = List.generate(n + 1, (_) => List.filled(m + 1, 0));
+  final distance = List.generate(n + 1, (_) => List.filled(m + 1, 0.0));
+  bool better(int c1, double d1, int c2, double d2) =>
+      c1 > c2 || (c1 == c2 && d1 < d2);
+  double? cost(int i, int j) {
+    final p = played[order[j]];
+    if (p.note != expected[i].note) return null;
+    final d = (p.timeMs - expectedMs[i]).abs();
+    return d <= rhythm.windowMs ? d : null;
   }
-  return results;
+
+  for (var i = n - 1; i >= 0; i--) {
+    for (var j = m - 1; j >= 0; j--) {
+      // Skip the expected hit or the played one.
+      var c = matches[i + 1][j], d = distance[i + 1][j];
+      if (better(matches[i][j + 1], distance[i][j + 1], c, d)) {
+        c = matches[i][j + 1];
+        d = distance[i][j + 1];
+      }
+      final pair = cost(i, j);
+      if (pair != null &&
+          better(
+            matches[i + 1][j + 1] + 1,
+            distance[i + 1][j + 1] + pair,
+            c,
+            d,
+          )) {
+        c = matches[i + 1][j + 1] + 1;
+        d = distance[i + 1][j + 1] + pair;
+      }
+      matches[i][j] = c;
+      distance[i][j] = d;
+    }
+  }
+  final matched = List<TimedHit?>.filled(n, null);
+  var i = 0, j = 0;
+  while (i < n && j < m) {
+    final pair = cost(i, j);
+    if (pair != null &&
+        matches[i][j] == matches[i + 1][j + 1] + 1 &&
+        distance[i][j] == distance[i + 1][j + 1] + pair) {
+      matched[i] = played[order[j]];
+      i++;
+      j++;
+    } else if (matches[i][j] == matches[i + 1][j] &&
+        distance[i][j] == distance[i + 1][j]) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+  return [
+    for (var k = 0; k < n; k++)
+      RhythmHitResult(
+        expected: expected[k],
+        expectedMs: expectedMs[k],
+        matched: matched[k],
+      ),
+  ];
 }
 
 /// Returns, for each result, whether the dynamic was right. Accents must be
 /// at least [accentDb] louder than the median of normal hits, ghost notes at
-/// least [ghostDb] quieter. Missed hits are never correct.
+/// least [ghostDb] quieter. Missed hits are never correct. If no normal hit
+/// was matched there is no reference and every matched hit counts.
 List<bool> judgeDynamics(
   List<RhythmHitResult> results, {
   double accentDb = 3,
@@ -102,17 +144,14 @@ List<bool> judgeDynamics(
     for (final r in results)
       if (r.hit && r.expected.dynamic == Dynamic.normal) r.matched!.loudnessDb,
   ]..sort();
-  final hitLevels = [
-    for (final r in results)
-      if (r.hit) r.matched!.loudnessDb,
-  ]..sort();
-  final reference = normals.isNotEmpty
-      ? normals[normals.length ~/ 2]
-      : (hitLevels.isEmpty ? 0.0 : hitLevels[hitLevels.length ~/ 2]);
+  // Without normal hits to compare with, only timing and notes count.
+  final reference = normals.isEmpty ? null : normals[normals.length ~/ 2];
   return [
     for (final r in results)
       if (!r.hit)
         false
+      else if (reference == null)
+        true
       else
         switch (r.expected.dynamic) {
           Dynamic.normal => true,

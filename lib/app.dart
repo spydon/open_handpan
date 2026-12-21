@@ -17,27 +17,40 @@ import 'l10n/app_localizations.dart';
 import 'progress/progress.dart';
 import 'theme.dart';
 
+/// Set once the player has finished the first-launch setup.
+const onboardedKey = 'onboarded';
+
 final routerProvider = Provider<GoRouter>((ref) {
   final prefs = ref.read(sharedPreferencesProvider);
-  // On first launch, ask about the instrument and then calibrate.
-  final firstLaunch = !(prefs.getBool('onboarded') ?? false);
-  if (firstLaunch) prefs.setBool('onboarded', true);
+  // On first launch, ask about the instrument and then calibrate. The setup
+  // screen marks onboarding as done.
+  final firstLaunch = !(prefs.getBool(onboardedKey) ?? false);
   return GoRouter(
     initialLocation: firstLaunch ? '/setup?first=1' : '/',
     routes: [
       GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
       GoRoute(
         path: '/lesson/:id',
-        builder: (context, state) {
+        // Unknown and locked lessons (e.g. typed into the address bar on the
+        // web) lead home.
+        redirect: (context, state) {
           final lesson = ref
               .read(curriculumProvider)
               .lessonById(state.pathParameters['id']!);
-          if (lesson == null) return const HomeScreen();
+          if (lesson == null) return '/';
+          return ref.read(unlockRulesProvider).canPlay(lesson) ? null : '/';
+        },
+        builder: (context, state) {
+          final lesson = ref
+              .read(curriculumProvider)
+              .lessonById(state.pathParameters['id']!)!;
           return LessonScreen(key: ValueKey(lesson.id), lesson: lesson);
         },
       ),
       GoRoute(
         path: '/result',
+        // The result is passed in memory; it is gone after a page reload.
+        redirect: (context, state) => state.extra is LessonResult ? null : '/',
         builder: (context, state) =>
             ResultScreen(result: state.extra! as LessonResult),
       ),

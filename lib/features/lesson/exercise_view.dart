@@ -179,13 +179,24 @@ class ExerciseView extends ConsumerWidget {
     if (exercise is Rhythm) return _RhythmStaff(session: session);
     final notes = session.orderedNotes;
     final hidden = _notesHidden;
+    // Long sequences are shown a page at a time so the notes stay readable.
+    const perPage = 8;
+    final paged = notes.length > perPage;
+    final start = paged
+        ? (session.position.clamp(0, notes.length - 1) ~/ perPage) * perPage
+        : 0;
+    final end = paged ? (start + perPage).clamp(0, notes.length) : notes.length;
     return StaffView(
       scale: scale,
       notes: [
-        for (var i = 0; i < notes.length; i++)
+        for (var i = start; i < end; i++)
           StaffNote(
             note: notes[i],
-            x: notes.length == 1 ? 0.5 : i / (notes.length - 1),
+            x: paged
+                ? (i - start + 0.5) / perPage
+                : notes.length == 1
+                ? 0.5
+                : i / (notes.length - 1),
             hand: exercise is PlaySequence
                 ? exercise.hands?.elementAtOrNull(i)
                 : null,
@@ -234,33 +245,42 @@ class _RhythmStaff extends ConsumerWidget {
       return null;
     }
 
+    // Long rhythms are shown a few bars at a time, following the playhead.
+    final perBar = rhythm.beatsPerBar;
+    final pageBeats = (perBar * (8 ~/ perBar).clamp(1, 8)).toDouble();
+    final running =
+        session.phase == ExercisePhase.playing ||
+        session.phase == ExercisePhase.countIn;
+    final paged = length > pageBeats;
+    final start = paged && running
+        ? (beat.clamp(0.0, length - 0.001) / pageBeats).floor() * pageBeats
+        : 0.0;
+    final span = paged ? pageBeats : length;
     final bars = [
-      for (var b = rhythm.beatsPerBar; b < length; b += rhythm.beatsPerBar)
-        b / length,
+      for (var b = start + perBar; b < start + span && b < length; b += perBar)
+        (b - start) / span,
     ];
     return Column(
       children: [
         StaffView(
           scale: scale,
           barLines: bars,
-          playhead:
-              session.phase == ExercisePhase.playing ||
-                  session.phase == ExercisePhase.countIn
-              ? (beat / length).clamp(0.0, 1.0)
-              : null,
+          playhead: running ? ((beat - start) / span).clamp(0.0, 1.0) : null,
           notes: [
             for (var i = 0; i < rhythm.hits.length; i++)
-              StaffNote(
-                note: rhythm.hits[i].note,
-                x: (rhythm.hits[i].beat + 0.15) / length,
-                dynamic: rhythm.hits[i].dynamic,
-                hand: rhythm.hits[i].hand,
-                state: switch (liveResult(i)) {
-                  true => StaffNoteState.correct,
-                  false => StaffNoteState.wrong,
-                  null => StaffNoteState.normal,
-                },
-              ),
+              if (rhythm.hits[i].beat >= start &&
+                  rhythm.hits[i].beat < start + span)
+                StaffNote(
+                  note: rhythm.hits[i].note,
+                  x: (rhythm.hits[i].beat - start + 0.15) / span,
+                  dynamic: rhythm.hits[i].dynamic,
+                  hand: rhythm.hits[i].hand,
+                  state: switch (liveResult(i)) {
+                    true => StaffNoteState.correct,
+                    false => StaffNoteState.wrong,
+                    null => StaffNoteState.normal,
+                  },
+                ),
           ],
         ),
         const SizedBox(height: 8),
@@ -335,7 +355,9 @@ class _Extras extends ConsumerWidget {
     switch (exercise) {
       case EarTraining():
         return OutlinedButton.icon(
-          onPressed: session.phase == ExercisePhase.presenting
+          onPressed:
+              session.phase == ExercisePhase.presenting ||
+                  session.phase == ExercisePhase.done
               ? null
               : session.present,
           icon: const Icon(Icons.hearing),

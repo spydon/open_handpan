@@ -344,4 +344,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get setupChangeWarning =>
       'Stars and calibration are kept separately for each number of notes.';
+
+  @override
+  String lessonNodeLabel(String title, String status) {
+    return '$title, $status';
+  }
+
+  @override
+  String get lessonOpen => 'Ready to play';
+
+  @override
+  String get handpanDiagram => 'Handpan diagram';
 }

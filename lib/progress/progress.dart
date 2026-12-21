@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,20 +66,41 @@ class SharedPreferencesProgressRepository implements ProgressRepository {
 
   String _key(String scaleId) => 'progress.$scaleId';
 
+  /// The streak is about the player, not the instrument, so it is shared by
+  /// all scales.
+  static const _streakKey = 'streak';
+
   @override
   ProgressState load(String scaleId) {
     final raw = prefs.getString(_key(scaleId));
-    if (raw == null) return const ProgressState();
-    try {
-      return ProgressState.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-    } on Object {
-      return const ProgressState();
+    var state = const ProgressState();
+    if (raw != null) {
+      try {
+        state = ProgressState.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      } on Object {
+        // Corrupt data: start over.
+      }
     }
+    final streak = prefs.getString(_streakKey);
+    if (streak != null) {
+      try {
+        state = state.copyWith(
+          streak: StreakState.fromJson(
+            jsonDecode(streak) as Map<String, dynamic>,
+          ),
+        );
+      } on Object {
+        // Keep the per-scale streak of older versions.
+      }
+    }
+    return state;
   }
 
   @override
-  Future<void> save(String scaleId, ProgressState state) =>
-      prefs.setString(_key(scaleId), jsonEncode(state.toJson()));
+  Future<void> save(String scaleId, ProgressState state) async {
+    await prefs.setString(_key(scaleId), jsonEncode(state.toJson()));
+    await prefs.setString(_streakKey, jsonEncode(state.streak.toJson()));
+  }
 }
 
 final progressRepositoryProvider = Provider<ProgressRepository>(
@@ -97,9 +119,12 @@ final progressProvider = NotifierProvider<ProgressNotifier, ProgressState>(
 
 class ProgressNotifier extends Notifier<ProgressState> {
   @override
-  ProgressState build() => ref
-      .watch(progressRepositoryProvider)
-      .load(ref.watch(selectedScaleIdProvider));
+  ProgressState build() {
+    ref.onDispose(() => _saveTimer?.cancel());
+    return ref
+        .watch(progressRepositoryProvider)
+        .load(ref.watch(selectedScaleIdProvider));
+  }
 
   Day get _today => Day.fromDateTime(ref.read(clockProvider)());
 
@@ -108,7 +133,7 @@ class ProgressNotifier extends Notifier<ProgressState> {
       .save(ref.read(selectedScaleIdProvider), state);
 
   /// Stores the result of a lesson. Only improvements of the star count are
-  /// kept. Finishing a lesson (even without stars) counts for the streak.
+  /// kept. Passing a lesson (at least one star) counts for the streak.
   Future<void> completeLesson(String lessonId, int stars) async {
     final best = state.stars[lessonId] ?? 0;
     state = state.copyWith(
@@ -124,13 +149,21 @@ class ProgressNotifier extends Notifier<ProgressState> {
     await _persist();
   }
 
+  Timer? _saveTimer;
+
   void recordNote(int note, {required bool missed, int? previous}) {
     state = state.copyWith(
       stats: state.stats.recordNote(note, missed: missed, previous: previous),
     );
+    // Save soon, so mistakes survive the app being killed mid-lesson.
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(seconds: 3), _persist);
   }
 
-  Future<void> flush() => _persist();
+  Future<void> flush() {
+    _saveTimer?.cancel();
+    return _persist();
+  }
 
   Future<void> reset() async {
     state = const ProgressState();

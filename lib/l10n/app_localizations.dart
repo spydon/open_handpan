@@ -660,6 +660,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stars and calibration are kept separately for each number of notes.'**
   String get setupChangeWarning;
+
+  /// No description provided for @lessonNodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {status}'**
+  String lessonNodeLabel(String title, String status);
+
+  /// No description provided for @lessonOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to play'**
+  String get lessonOpen;
+
+  /// No description provided for @handpanDiagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Handpan diagram'**
+  String get handpanDiagram;
 }
 
 class _AppLocalizationsDelegate

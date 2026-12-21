@@ -114,7 +114,12 @@ void main() {
 
   testWidgets('one miss means fewer than 3 stars', (tester) async {
     final container = await pumpApp(tester);
-    final lesson = container.read(curriculumProvider).lessonById('a2.l1')!;
+    final curriculum = container.read(curriculumProvider);
+    final lesson = curriculum.lessonById('a2.l1')!;
+    // Finish the first section so the second one is unlocked.
+    await container
+        .read(progressProvider.notifier)
+        .completeLesson(curriculum.sections.first.checkpoint.id, 3);
     container.read(routerProvider).go('/lesson/a2.l1');
     await settle(tester);
 
@@ -125,5 +130,16 @@ void main() {
     expect(stars, greaterThan(0));
     // Misses are remembered for the practice hub.
     expect(container.read(progressProvider).stats.notes, isNotEmpty);
+  });
+
+  testWidgets('locked lessons and stale results lead home', (tester) async {
+    final container = await pumpApp(tester);
+    final router = container.read(routerProvider);
+    router.go('/lesson/e3.cp');
+    await settle(tester);
+    expect(find.text('Meet your handpan'), findsOneWidget);
+    router.go('/result');
+    await settle(tester);
+    expect(find.text('Meet your handpan'), findsOneWidget);
   });
 }

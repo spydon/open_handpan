@@ -64,7 +64,11 @@ void main() {
     final curriculum = Curriculum(
       scaleId: 'x',
       units: [
-        Unit(id: 'u', title: 'u', sections: [section('a'), section('b')]),
+        Unit(
+          id: 'u',
+          title: 'u',
+          sections: [section('a'), section('b'), section('c'), section('d')],
+        ),
       ],
     );
     Lesson l(String id) => curriculum.lessonById(id)!;
@@ -97,6 +101,14 @@ void main() {
       expect(rules.status(l('a.2')), LessonStatus.unlocked);
       expect(rules.status(l('b.1')), LessonStatus.unlocked);
       expect(rules.nextLesson, l('b.1'));
+    });
+
+    test('testing out opens that section and the next test-out', () {
+      final rules = UnlockRules(curriculum, {'b.cp': 1});
+      expect(rules.status(l('b.1')), LessonStatus.unlocked);
+      expect(rules.status(l('c.1')), LessonStatus.unlocked);
+      expect(rules.testOutSection?.id, 'd');
+      expect(rules.canPlay(l('d.cp')), isTrue);
     });
   });
 

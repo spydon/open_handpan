@@ -106,5 +106,9 @@
   "setupPairTowardsYou": "Two notes towards you",
   "setupYou": "You",
   "setupContinue": "Continue",
-  "setupChangeWarning": "Stars and calibration are kept separately for each number of notes."
+  "setupChangeWarning": "Stars and calibration are kept separately for each number of notes.",
+  "lessonNodeLabel": "{title}, {status}",
+  "@lessonNodeLabel": {"placeholders": {"title": {"type": "String"}, "status": {"type": "String"}}},
+  "lessonOpen": "Ready to play",
+  "handpanDiagram": "Handpan diagram"
 }

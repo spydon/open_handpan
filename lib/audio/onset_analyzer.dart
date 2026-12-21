@@ -113,7 +113,8 @@ class OnsetAnalyzer {
   final List<Float64List> _previousLogFrames = [];
   final List<double> _recentFlux = [];
   double _lastFlux = 0;
-  int _lastOnset = -1 << 40;
+  // Far in the past (and representable on the web).
+  int _lastOnset = -0x7fffffff;
   double _lastOnsetFlux = 0;
   final List<int> _pending = [];
 

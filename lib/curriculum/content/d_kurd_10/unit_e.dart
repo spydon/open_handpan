@@ -29,13 +29,13 @@ final unitE = Unit(
         ]),
         lesson('e1.l2', 'Melody over the groove', [
           rhythm(
-            '0! 4:1/2 6:1/2 T 8! 6:1/2 5:1/2 T',
+            '0! 4:1/2 6:1/2 T T 8! 6:1/2 5:1/2 T T',
             bpm: 72,
             repeat: 2,
             scoreDynamics: true,
           ),
           rhythm(
-            '0! 8:1/2 7:1/2 6 T:1/2 5?:1/2 4 0! T',
+            '0! 8:1/2 7:1/2 6 T:1/2 5?:1/2 4 0! T T',
             bpm: 75,
             scoreDynamics: true,
           ),
@@ -43,9 +43,10 @@ final unitE = Unit(
         ]),
         lesson('e1.l3', 'Call and answer', [
           rhythm(
-            '0! 4 6 8 T:1/2 T:1/2 0 -',
+            '0! 4 6 8 T:1/2 T:1/2 0 - -',
             bpm: 75,
             repeat: 2,
+            scoreDynamics: true,
             instruction: 'A melodic call, answered by the shell',
           ),
           rhythm(
@@ -69,9 +70,10 @@ final unitE = Unit(
             scoreDynamics: true,
           ),
           rhythm(
-            '0! 6:1/3 5:1/3 4:1/3 T 8! 7:1/3 6:1/3 5:1/3 T',
+            '0! 6:1/3 5:1/3 4:1/3 T T 8! 7:1/3 6:1/3 5:1/3 T T',
             bpm: 80,
             repeat: 2,
+            scoreDynamics: true,
           ),
         ]),
         lesson('e1.cp', 'Checkpoint', [
@@ -218,7 +220,7 @@ final unitE = Unit(
         lesson('e3.l4', 'Two minutes', [
           rhythm(
             '0! 4:1/2 6:1/2 8 T 9! 8:1/2 6:1/2 5 T '
-            '0! 6:1/2 5:1/2 4 T:1/2 3?:1/2 1 0 T',
+            '0! 6:1/2 5:1/2 4 T:1/2 3?:1/2 1 0 T T',
             bpm: 85,
             repeat: 11,
             scoreDynamics: true,

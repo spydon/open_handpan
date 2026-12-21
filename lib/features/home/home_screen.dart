@@ -129,11 +129,16 @@ class _TopBar extends ConsumerWidget {
               ],
             ),
           ),
-          const Spacer(),
-          Text(
-            l10n.appTitle,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(letterSpacing: 1.2, color: AppColors.teal),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              l10n.appTitle,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(letterSpacing: 1.2, color: AppColors.teal),
+            ),
           ),
           IconButton(
             tooltip: l10n.settings,
@@ -248,7 +253,7 @@ class _SectionPath extends StatelessWidget {
   Widget build(BuildContext context) {
     final earned = section.lessons.fold(0, (s, l) => s + rules.starsFor(l.id));
     final possible = section.lessons.length * 3;
-    final unlocked = rules.isSectionUnlocked(section);
+    final unlocked = rules.isSectionOpen(section);
     final testOut = rules.testOutSection == section;
     return Opacity(
       opacity: unlocked || testOut ? 1 : 0.55,
@@ -333,6 +338,7 @@ class _LessonNode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final locked = status == LessonStatus.locked;
     final color = switch (status) {
       LessonStatus.completed => AppColors.teal,
@@ -347,32 +353,44 @@ class _LessonNode extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         children: [
-          GestureDetector(
+          Semantics(
+            button: true,
+            label: l10n.lessonNodeLabel(lesson.title, switch (status) {
+              LessonStatus.locked => canTestOut ? l10n.testOut : l10n.locked,
+              LessonStatus.unlocked => l10n.lessonOpen,
+              LessonStatus.completed => l10n.totalStars(stars),
+            }),
+            excludeSemantics: true,
             onTap: () => _showDetails(context),
-            child: _Pulse(
-              active: isNext,
-              child: Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color,
-                  border: Border.all(
-                    color: isNext ? AppColors.gold : Colors.white24,
-                    width: isNext ? 4 : 2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.35),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+            child: GestureDetector(
+              onTap: () => _showDetails(context),
+              child: _Pulse(
+                active: isNext,
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                    border: Border.all(
+                      color: isNext ? AppColors.gold : Colors.white24,
+                      width: isNext ? 4 : 2,
                     ),
-                  ],
-                ),
-                child: Icon(
-                  _icon,
-                  color: locked && !canTestOut ? Colors.white70 : Colors.white,
-                  size: size * 0.45,
+                    boxShadow: [
+                      BoxShadow(
+                        color: color.withValues(alpha: 0.35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    _icon,
+                    color: locked && !canTestOut
+                        ? Colors.white70
+                        : Colors.white,
+                    size: size * 0.45,
+                  ),
                 ),
               ),
             ),

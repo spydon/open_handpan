@@ -30,10 +30,16 @@ class UnlockRules {
     return isSectionComplete(sections[index - 1]);
   }
 
-  /// The first section that is not unlocked yet, which can be tested out of.
+  /// Whether any lesson of the section can be played: it is unlocked, or it
+  /// was completed (e.g. by testing out of it).
+  bool isSectionOpen(Section section) =>
+      isSectionUnlocked(section) || isSectionComplete(section);
+
+  /// The first section that is neither unlocked nor complete, which can be
+  /// tested out of.
   Section? get testOutSection {
     for (final s in curriculum.sections) {
-      if (!isSectionUnlocked(s)) return s;
+      if (!isSectionOpen(s)) return s;
     }
     return null;
   }
@@ -41,8 +47,8 @@ class UnlockRules {
   LessonStatus status(Lesson lesson) {
     final section = curriculum.sectionOfLesson(lesson.id)!;
     if (starsFor(lesson.id) > 0) return LessonStatus.completed;
-    if (!isSectionUnlocked(section)) return LessonStatus.locked;
     if (isSectionComplete(section)) return LessonStatus.unlocked;
+    if (!isSectionUnlocked(section)) return LessonStatus.locked;
     final index = section.lessons.indexOf(lesson);
     if (index == 0) return LessonStatus.unlocked;
     return starsFor(section.lessons[index - 1].id) > 0

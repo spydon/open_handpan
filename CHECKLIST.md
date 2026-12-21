@@ -19,10 +19,10 @@ the same change that implements (or removes) something.
 - [x] Progress and calibration stored per note count
 
 ## Audio detection
-- [x] Microphone PCM stream via `record` (Android `unprocessed` source, web)
+- [x] Microphone PCM stream via `record` (Android `mic` source, since `unprocessed` is silent on some phones; web), restarted when the stream ends
 - [x] Onset detection (SuperFlux-style spectral flux, masking, min interval)
 - [x] "Added energy" spectrum (post − pre onset), so ringing notes don't confuse detection
-- [x] Constrained classifier: matches the 10 known notes (fundamental, octave, compound fifth), avoiding octave errors
+- [x] Constrained classifier: matches the 9 or 10 known notes (fundamental, octave, compound fifth), avoiding octave errors
 - [x] Tak (percussive hit) detection from the attack spectrum
 - [x] Loudness per strike (for dynamics and ghost notes)
 - [x] Re-strike tolerance (same note again while it still rings)
@@ -70,6 +70,7 @@ the same change that implements (or removes) something.
 ## Streak
 - [x] Daily streak (lesson with ≥1★ or a practice session), longest streak
 - [x] Streak flame on the home screen
+- [x] One streak shared by all instruments (stars and calibration are per note count)
 
 ## Practice hub
 - [x] Per-note and per-transition miss history
@@ -80,7 +81,7 @@ the same change that implements (or removes) something.
 - [x] Staff notation (Bravura/SMuFL, treble clef 8vb, ledger lines, flats, accents, ghost brackets, taks, hands)
 - [x] Rhythm staff with playhead, bar lines and live hit colouring
 - [x] Result screen with animated stars
-- [x] Settings: example sounds, count-in clicks, tap input, mic latency, recalibrate, tuner, reset progress, licenses
+- [x] Settings: instrument, example sounds, count-in clicks, tap input, detection sensitivity, mic latency, recalibrate, tuner, reset progress, licenses
 - [ ] Mascot / richer celebrations
 - [ ] Onboarding explaining the handpan layout and how to hold the phone
 

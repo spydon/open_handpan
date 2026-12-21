@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../instrument/instrument_setup.dart';
 import '../../l10n/app_localizations.dart';
 import '../../practice/practice_generator.dart';
 import '../../progress/progress.dart';
@@ -15,10 +16,13 @@ class PracticeScreen extends ConsumerStatefulWidget {
 }
 
 class _PracticeScreenState extends ConsumerState<PracticeScreen> {
-  // Generated once so the lesson does not change while it is played.
+  // Generated once (on first build) so the lesson does not change while it
+  // is played.
   late final _lesson = buildPracticeLesson(
     ref.read(progressProvider).stats,
     seed: DateTime.now().millisecondsSinceEpoch,
+    noteCount: ref.read(currentScaleProvider).length,
+    title: AppLocalizations.of(context).practiceHub,
   );
 
   @override

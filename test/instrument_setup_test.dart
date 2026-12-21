@@ -76,12 +76,20 @@ void main() {
       }
     });
 
-    test('runs drop C5, songs and rhythms move it down an octave', () {
+    test('runs drop C5, songs and rhythms use the closest note (A4)', () {
       final run = dKurd9Curriculum.lessons
           .expand((l) => l.exercises)
           .whereType<PlaySequence>()
           .firstWhere((e) => e.notes.length == 9 && e.notes.first == 0);
       expect(run.notes, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+
+      // "1 9 1 9" jumps stay jumps.
+      final jumps = dKurd9Curriculum.lessons
+          .expand((l) => l.exercises)
+          .whereType<Rhythm>()
+          .where((r) => r.hits.length >= 4)
+          .map((r) => r.hits.take(4).map((h) => h.note).join(' '));
+      expect(jumps, contains('1 8 1 8'));
 
       final songs = dKurd9Curriculum.sections.where((s) => s.isSong).toList();
       final songs10 = dKurd10Curriculum.sections.where((s) => s.isSong);
@@ -92,6 +100,19 @@ void main() {
         expect(perf.promptCount, perf10.promptCount, reason: song.id);
       }
     });
+  });
+
+  test('9 note improvisation rules can all be met', () {
+    for (final lesson in dKurd9Curriculum.lessons) {
+      for (final e in lesson.exercises.whereType<Improvisation>()) {
+        if (e.startOn != null) {
+          expect(e.allowedNotes, contains(e.startOn), reason: lesson.id);
+        }
+        if (e.endOn != null) {
+          expect(e.allowedNotes, contains(e.endOn), reason: lesson.id);
+        }
+      }
+    }
   });
 
   test('the setup picks the scale, curriculum and storage keys', () async {

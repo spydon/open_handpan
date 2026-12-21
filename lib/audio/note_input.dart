@@ -149,6 +149,9 @@ class NoteInput {
   double _sampleRate = 44100;
   int _samples = 0;
   int? _streamStartUs;
+  int? _windowStartUs;
+  int _windowSamples = 0;
+  bool _disposed = false;
   int? _carry;
   int _holders = 0;
   int _mutedUntilUs = 0;
@@ -213,14 +216,34 @@ class NoteInput {
         _onData,
         onError: (Object e) {
           debugPrint('Microphone error: $e');
-          state.value = MicState.error;
+          _restart();
         },
+        // E.g. a phone call or another app took the microphone.
+        onDone: _restart,
+        cancelOnError: true,
       );
       state.value = MicState.listening;
     } on Object catch (e) {
       debugPrint('Could not start microphone: $e');
       state.value = MicState.error;
     }
+  }
+
+  bool _restarting = false;
+
+  /// Restarts the stream after it ended or failed while still needed.
+  Future<void> _restart() async {
+    if (_restarting) return;
+    _restarting = true;
+    _subscription = null;
+    state.value = MicState.error;
+    level.value = -120;
+    try {
+      await _recorder?.stop();
+    } on Object catch (_) {}
+    await Future<void>.delayed(const Duration(seconds: 1));
+    _restarting = false;
+    if (_holders > 0 && _subscription == null && !_disposed) await _start();
   }
 
   Future<void> _stop() async {
@@ -243,6 +266,8 @@ class NoteInput {
     _classifier = _makeClassifier();
     _samples = 0;
     _streamStartUs = null;
+    _windowStartUs = null;
+    _windowSamples = 0;
     _carry = null;
   }
 
@@ -278,6 +303,17 @@ class NoteInput {
     if (_streamStartUs == null || start < _streamStartUs!) {
       _streamStartUs = start;
     }
+    // Re-anchor every few seconds to the best estimate of that period, so
+    // clock drift and lost samples don't shift timestamps for good.
+    if (_windowStartUs == null || start < _windowStartUs!) {
+      _windowStartUs = start;
+    }
+    _windowSamples += samples.length;
+    if (_windowSamples >= 5 * _sampleRate) {
+      _streamStartUs = _windowStartUs;
+      _windowStartUs = null;
+      _windowSamples = 0;
+    }
     final analyses = analyzer.addSamples(samples);
     level.value = analyzer.currentLevelDb;
     for (final analysis in analyses) {
@@ -308,6 +344,7 @@ class NoteInput {
   }
 
   void dispose() {
+    _disposed = true;
     _stop();
     _recorder?.dispose();
     _events.close();

@@ -5,9 +5,10 @@ import 'models.dart';
 /// notes minus some of the highest ones (e.g. D Kurd 10 → D Kurd 9).
 ///
 /// Missing notes are dropped from untimed exercises (runs simply end one
-/// note earlier). In rhythms and songs they are replaced by the same pitch
-/// class in another octave (or the closest note), so timing and melodies
-/// stay intact.
+/// note earlier); exercises that would become degenerate that way (repeated
+/// notes, a single note) are left out. In rhythms, songs and improvisation
+/// rules they are replaced by the closest note, so timing, jumps and melody
+/// contours stay intact.
 Curriculum adaptCurriculum(
   Curriculum curriculum, {
   required HandpanScale from,
@@ -30,7 +31,13 @@ Curriculum adaptCurriculum(
     switch (e) {
       case FindNote(:final note):
         if (!missing(note)) return e;
-        return null;
+        return song
+            ? FindNote(
+                replace(note),
+                notation: e.notation,
+                instruction: keep(true),
+              )
+            : null;
       case PlaySequence(:final notes, :final hands):
         if (!notes.any(missing)) return e;
         final List<int> adapted;
@@ -46,7 +53,7 @@ Curriculum adaptCurriculum(
             adapted.add(notes[i]);
             if (hands != null && i < hands.length) adaptedHands!.add(hands[i]);
           }
-          if (adapted.isEmpty) return null;
+          if (_degenerate(notes, adapted)) return null;
         }
         return PlaySequence(
           adapted,
@@ -82,12 +89,13 @@ Curriculum adaptCurriculum(
         final adapted = song
             ? notes.map(replace).toList()
             : notes.where((n) => !missing(n)).toList();
-        if (adapted.isEmpty) return null;
+        if (!song && _degenerate(notes, adapted)) return null;
         return EarTraining(adapted, instruction: keep(true));
       case Improvisation():
-        final allowed = e.allowedNotes.where((n) => !missing(n)).toSet();
+        // Replace rather than drop, so start/end notes stay allowed.
+        final allowed = e.allowedNotes.map(replace).toSet();
         final changed =
-            allowed.length != e.allowedNotes.length ||
+            e.allowedNotes.any(missing) ||
             missing(e.startOn ?? 0) ||
             missing(e.endOn ?? 0);
         if (!changed) return e;
@@ -141,14 +149,22 @@ Curriculum adaptCurriculum(
   );
 }
 
-/// The note of [scale] closest to [midi], preferring the same pitch class.
-int _closest(int midi, HandpanScale scale) {
-  int distance(HandpanNote n) {
-    final semitones = (n.midi - midi).abs();
-    return semitones % 12 == 0 ? semitones ~/ 12 : 100 + semitones;
-  }
+/// The tone field of [scale] closest in pitch to [midi].
+int _closest(int midi, HandpanScale scale) => scale.notes
+    .skip(1)
+    .reduce((a, b) => (b.midi - midi).abs() < (a.midi - midi).abs() ? b : a)
+    .index;
 
-  return scale.notes.reduce((a, b) => distance(b) < distance(a) ? b : a).index;
+/// Whether dropping notes turned [original] into something pointless: too
+/// short, a single note, or repeats that were not there before.
+bool _degenerate(List<int> original, List<int> adapted) {
+  if (adapted.length < 2) return true;
+  if (adapted.toSet().length < 2 && original.toSet().length >= 2) return true;
+  int repeats(List<int> notes) => [
+    for (var i = 1; i < notes.length; i++)
+      if (notes[i] == notes[i - 1]) i,
+  ].length;
+  return repeats(adapted) > repeats(original);
 }
 
 bool _namesMissing(String text, HandpanScale from, HandpanScale to) {

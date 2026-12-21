@@ -90,9 +90,25 @@ class CalibrationController extends ChangeNotifier {
   StreamSubscription<(OnsetAnalysis, int)>? _subscription;
   Timer? _timer;
   bool _waiting = false;
+  bool _started = false;
+  bool _acquired = false;
+  bool _disposed = false;
+  CalibrationProfile? _previous;
+
+  /// The profile the input should use when calibration is left. Set this to
+  /// the [result] once it has been saved.
+  CalibrationProfile? restoreTo;
 
   Future<void> begin() async {
+    if (_started) return;
+    _started = true;
+    // Measure without the gates of an earlier calibration (e.g. one made in
+    // a noisier room would hide quiet strikes).
+    _previous = restoreTo = input.calibration;
+    input.calibration = null;
+    _acquired = true;
     await input.acquire();
+    if (_disposed) return;
     step = CalibrationStep.quiet;
     notifyListeners();
     final levels = <double>[];
@@ -104,6 +120,7 @@ class CalibrationController extends ChangeNotifier {
         noiseFloorDb = levels[levels.length ~/ 2].clamp(-80.0, -30.0);
         step = CalibrationStep.notes;
         notifyListeners();
+        _subscription?.cancel();
         _subscription = input.analyses.listen(_onAnalysis);
       }
     });
@@ -177,18 +194,26 @@ class CalibrationController extends ChangeNotifier {
       normalLevelDb: loudness.isEmpty ? -25 : loudness[loudness.length ~/ 2],
     );
     step = CalibrationStep.done;
+    _timer?.cancel();
     _subscription?.cancel();
-    unawaited(input.release());
+    _subscription = null;
+    _releaseInput();
     notifyListeners();
+  }
+
+  void _releaseInput() {
+    if (!_acquired) return;
+    _acquired = false;
+    unawaited(input.release());
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
-    if (_subscription != null && step != CalibrationStep.done) {
-      unawaited(input.release());
-    }
     _subscription?.cancel();
+    _releaseInput();
+    if (_started) input.calibration = restoreTo ?? _previous;
     super.dispose();
   }
 }

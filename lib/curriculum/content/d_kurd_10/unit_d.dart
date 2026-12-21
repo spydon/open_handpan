@@ -34,16 +34,27 @@ final unitD = Unit(
             instruction: 'Play the notes between the beats',
           ),
           rhythm('-:1/2 4:1/2 -:1/2 5:1/2 -:1/2 6:1/2 0', bpm: 65, repeat: 2),
-          rhythm('0:1/2 4 5 6:1/2 0 -', bpm: 65, repeat: 2),
+          rhythm('0:1/2 4 5 6:1/2 0', bpm: 65, repeat: 2),
         ]),
         lesson('d1.l3', 'Syncopated accents', [
           rhythm(
             '0!:1/2 4:1/2 4:1/2 5!:1/2 5:1/2 6:1/2 6!:1/2 5:1/2',
             bpm: 65,
             repeat: 2,
+            scoreDynamics: true,
           ),
-          rhythm('0 4!:1/2 5:1/2 -:1/2 6!:1/2 5 4', bpm: 70, repeat: 2),
-          rhythm('0:1/2 8!:1/2 -:1/2 7:1/2 6! 0', bpm: 70, repeat: 2),
+          rhythm(
+            '0 4!:1/2 5:1/2 -:1/2 6!:1/2 5:1/2 4:1/2',
+            bpm: 70,
+            repeat: 2,
+            scoreDynamics: true,
+          ),
+          rhythm(
+            '0:1/2 8!:1/2 -:1/2 7:1/2 6! 0',
+            bpm: 70,
+            repeat: 2,
+            scoreDynamics: true,
+          ),
         ]),
         lesson('d1.l4', 'Swing', [
           rhythm(
@@ -58,7 +69,12 @@ final unitD = Unit(
         lesson('d1.cp', 'Checkpoint', [
           rhythm('0:1/3 4:1/3 6:1/3 8:1/3 6:1/3 4:1/3 0 -', bpm: 65, repeat: 2),
           rhythm('-:1/2 4:1/2 -:1/2 5:1/2 -:1/2 6:1/2 0', bpm: 70, repeat: 2),
-          rhythm('0 4!:1/2 5:1/2 -:1/2 6!:1/2 5 4', bpm: 75, repeat: 2),
+          rhythm(
+            '0 4!:1/2 5:1/2 -:1/2 6!:1/2 5:1/2 4:1/2',
+            bpm: 75,
+            repeat: 2,
+            scoreDynamics: true,
+          ),
           rhythm('0:2/3 4:1/3 0:2/3 6:1/3 0:2/3 8:1/3 6', bpm: 80, repeat: 2),
         ], checkpoint: true),
       ],
@@ -81,7 +97,7 @@ final unitD = Unit(
         ]),
         lesson('d2.l2', 'Six-eight', [
           rhythm(
-            '0! 4 5 0 6 5',
+            '0! 4 5 0! 6 5',
             bpm: 100,
             beatsPerBar: 6,
             beatUnit: 8,
@@ -131,7 +147,7 @@ final unitD = Unit(
             repeat: 2,
           ),
           rhythm(
-            '0! 4 5 6! 5 8! 6',
+            '0! 4 5! 6 5! 8 6',
             bpm: 110,
             beatsPerBar: 7,
             beatUnit: 8,
@@ -149,7 +165,7 @@ final unitD = Unit(
           ),
           rhythm('0! 4 6 8! 6', bpm: 85, beatsPerBar: 5, repeat: 2),
           rhythm(
-            '0! 4 5 6! 5 8! 6',
+            '0! 4 5! 6 5! 8 6',
             bpm: 110,
             beatsPerBar: 7,
             beatUnit: 8,
@@ -266,7 +282,8 @@ final unitD = Unit(
         byEar: true,
         fromStaff: true,
         phrases: [
-          '3 6:2 8:1/2 6:1/2 8:2 7',
+          // Starts with a pickup on beat three.
+          '-:2 3 6:2 8:1/2 6:1/2 8:2 7',
           '6:2 4 3:2 3',
           '6:2 8:1/2 6:1/2 8:2 7 9:3',
           '9:2 8 9:2 8:1/2 6:1/2 8:2 7',

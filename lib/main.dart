@@ -17,6 +17,8 @@ Future<void> main() async {
   // Keep the screen on while practising: the hands are on the handpan, not
   // on the phone.
   WakelockPlus.enable().ignore();
+  // Browsers drop the wake lock when the tab is hidden; take it again.
+  AppLifecycleListener(onResume: () => WakelockPlus.enable().ignore());
   final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(

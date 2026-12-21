@@ -47,6 +47,16 @@ void main() {
       ]);
       expect(results.where((r) => r.hit).length, 1);
     });
+
+    test('fast repeats are matched in order, not greedily', () {
+      final doubles = rhythm('3:1/4 3', bpm: 120, windowMs: 120);
+      final results = judgeRhythm(doubles, const [
+        TimedHit(timeMs: -90, note: 3, loudnessDb: -20),
+        TimedHit(timeMs: 20, note: 3, loudnessDb: -20),
+      ]);
+      expect(results.map((r) => r.hit), [true, true]);
+      expect(results[0].offsetMs, -90);
+    });
   });
 
   test('judgeDynamics compares against normal hits', () {
