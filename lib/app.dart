@@ -77,14 +77,17 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 class OpenHandpanApp extends ConsumerWidget {
-  const OpenHandpanApp({super.key});
+  const OpenHandpanApp({this.theme = buildTheme, super.key});
+
+  /// Builds the light and dark themes (replaceable for screenshots).
+  final ThemeData Function(Brightness) theme;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: theme(Brightness.light),
+      darkTheme: theme(Brightness.dark),
       routerConfig: ref.watch(routerProvider),
       localizationsDelegates: const [
         AppLocalizations.delegate,

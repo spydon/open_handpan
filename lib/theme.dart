@@ -22,6 +22,8 @@ ThemeData buildTheme(Brightness brightness) {
     brightness: brightness,
   );
   final dark = brightness == Brightness.dark;
+  final buttonText = ThemeData(brightness: brightness).textTheme.labelLarge
+      ?.copyWith(fontSize: 16, fontWeight: FontWeight.w600);
   return ThemeData(
     colorScheme: scheme,
     brightness: brightness,
@@ -43,7 +45,7 @@ ThemeData buildTheme(Brightness brightness) {
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: buttonText,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(

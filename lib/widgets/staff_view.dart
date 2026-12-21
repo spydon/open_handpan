@@ -49,7 +49,8 @@ class StaffView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurface;
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurface;
     return SizedBox(
       height: height,
       width: double.infinity,
@@ -60,6 +61,7 @@ class StaffView extends StatelessWidget {
           playhead: playhead,
           barLines: barLines,
           color: color,
+          labelStyle: theme.textTheme.labelLarge ?? const TextStyle(),
         ),
       ),
     );
@@ -88,6 +90,7 @@ class _StaffPainter extends CustomPainter {
     required this.playhead,
     required this.barLines,
     required this.color,
+    required this.labelStyle,
   });
 
   final HandpanScale scale;
@@ -95,6 +98,7 @@ class _StaffPainter extends CustomPainter {
   final double? playhead;
   final List<double> barLines;
   final Color color;
+  final TextStyle labelStyle;
 
   /// Steps above the bottom staff line (E4 written = E3 sounding).
   int _step(int midi) {
@@ -231,7 +235,7 @@ class _StaffPainter extends CustomPainter {
         final painter = TextPainter(
           text: TextSpan(
             text: n.hand == Hand.left ? 'L' : 'R',
-            style: TextStyle(
+            style: labelStyle.copyWith(
               color: c.withValues(alpha: 0.8),
               fontSize: space * 1.3,
               fontWeight: FontWeight.w600,
