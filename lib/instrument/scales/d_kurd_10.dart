@@ -1,8 +1,9 @@
 import '../handpan_scale.dart';
 
-/// Creates the tone fields for a typical zig-zag layout: the lowest field is
-/// closest to the player (6 o'clock) and the following notes alternate
-/// right/left while moving away from the player.
+/// Creates the tone fields for a typical zig-zag layout as seen by the
+/// player: the lowest field is closest to the player (6 o'clock) and the
+/// following notes alternate left/right while moving away from the player
+/// (e.g. on a D Kurd, B♭3 is lower left and C4 lower right).
 List<HandpanNote> zigZagLayout(int dingMidi, List<int> fieldMidis) {
   final count = fieldMidis.length;
   final step = 360 / count;
@@ -12,8 +13,8 @@ List<HandpanNote> zigZagLayout(int dingMidi, List<int> fieldMidis) {
       HandpanNote(
         index: i + 1,
         midi: fieldMidis[i],
-        // 0 -> 180, 1 -> 180-step, 2 -> 180+step, 3 -> 180-2*step, ...
-        angle: (180 + (i.isOdd ? -1 : 1) * ((i + 1) ~/ 2) * step) % 360,
+        // 0 -> 180, 1 -> 180+step, 2 -> 180-step, 3 -> 180+2*step, ...
+        angle: (180 + (i.isOdd ? 1 : -1) * ((i + 1) ~/ 2) * step) % 360,
         radius: 0.68,
       ),
   ];

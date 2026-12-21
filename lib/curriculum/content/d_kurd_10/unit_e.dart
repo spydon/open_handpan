@@ -152,7 +152,7 @@ final unitE = Unit(
             noteCount: 12,
             startOn: 0,
             endOn: 0,
-            instruction: 'Right side only, framed by the ding',
+            instruction: 'Left side only, framed by the ding',
           ),
         ]),
         lesson('e2.l4', 'Free melody', [

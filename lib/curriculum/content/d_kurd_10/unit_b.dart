@@ -3,8 +3,8 @@ import '../../models.dart';
 import '../../song.dart';
 
 // D Kurd 10 indices: 0 D3 (ding) | 1 A3, 2 B♭3, 3 C4, 4 D4, 5 E4, 6 F4,
-// 7 G4, 8 A4, 9 C5. Right side of the instrument: 2 4 6 8, left side:
-// 3 5 7 9, 1 is closest to the player.
+// 7 G4, 8 A4, 9 C5. Left side of the instrument (as the player sees it):
+// 2 4 6 8, right side: 3 5 7 9, 1 is closest to the player.
 
 final unitB = Unit(
   id: 'b',
@@ -17,10 +17,10 @@ final unitB = Unit(
       lessons: [
         lesson('b1.l1', 'Alternating hands', [
           seq('1R 2L 3R 4L', instruction: 'Follow the R and L hints'),
-          seq('4R 5L 6R 7L 8R 9L'),
-          seq('9L 8R 7L 6R 5L 4R'),
+          seq('4L 5R 6L 7R 8L 9R'),
+          seq('9R 8L 7R 6L 5R 4L'),
           rhythm('0R 4L 0R 5L', bpm: 60, repeat: 2),
-          rhythm('4R 5L 4R 5L', bpm: 65, repeat: 2),
+          rhythm('4L 5R 4L 5R', bpm: 65, repeat: 2),
           rhythm('1R 2L 3R 4L 5R 6L 7R 8L', bpm: 70),
         ]),
         lesson('b1.l2', 'Ding pulse', [
@@ -74,7 +74,7 @@ final unitB = Unit(
       description: 'Big jumps across the instrument, accurately and in time.',
       lessons: [
         lesson('b2.l1', 'Across the middle', [
-          seq('2 3 2 3', instruction: 'Hop from the right side to the left'),
+          seq('2 3 2 3', instruction: 'Hop from the left side to the right'),
           seq('4 5 4 5'),
           seq('6 7 6 7'),
           seq('2 5 4 7 6 9'),
@@ -131,17 +131,17 @@ final unitB = Unit(
         ]),
         lesson('b3.l2', 'Neighbour rolls', [
           rhythm(
-            '4R:1/2 5L:1/2 4R:1/2 5L:1/2 4R:1/2 5L:1/2 4R -:1/2',
+            '4L:1/2 5R:1/2 4L:1/2 5R:1/2 4L:1/2 5R:1/2 4L -:1/2',
             bpm: 60,
             repeat: 2,
           ),
           rhythm(
-            '6R:1/2 7L:1/2 6R:1/2 7L:1/2 8R:1/2 9L:1/2 8R -:1/2',
+            '6L:1/2 7R:1/2 6L:1/2 7R:1/2 8L:1/2 9R:1/2 8L -:1/2',
             bpm: 60,
             repeat: 2,
           ),
           rhythm(
-            '2R:1/4 3L:1/4 2R:1/4 3L:1/4 4R:1/4 5L:1/4 4R:1/4 5L:1/4 0 -',
+            '2L:1/4 3R:1/4 2L:1/4 3R:1/4 4L:1/4 5R:1/4 4L:1/4 5R:1/4 0 -',
             bpm: 60,
             repeat: 2,
           ),
@@ -166,7 +166,7 @@ final unitB = Unit(
         ]),
         lesson('b3.l4', 'Flams and rolls', [
           rhythm(
-            '0 4R:1/4 5L:1/4 6R:1/4 5L:1/4 0 6R:1/4 7L:1/4 8R:1/4 7L:1/4',
+            '0 4L:1/4 5R:1/4 6L:1/4 5R:1/4 0 6L:1/4 7R:1/4 8L:1/4 7R:1/4',
             bpm: 60,
             repeat: 2,
           ),
@@ -183,7 +183,7 @@ final unitB = Unit(
             bpm: 90,
           ),
           rhythm(
-            '2R:1/4 3L:1/4 2R:1/4 3L:1/4 4R:1/4 5L:1/4 4R:1/4 5L:1/4 0 -',
+            '2L:1/4 3R:1/4 2L:1/4 3R:1/4 4L:1/4 5R:1/4 4L:1/4 5R:1/4 0 -',
             bpm: 65,
             repeat: 2,
           ),

@@ -79,9 +79,9 @@ final unitA = Unit(
         lesson('a2.l4', 'Zig-zag', [
           seq(
             '2 4 6 8',
-            instruction: 'The right side: every other note going up',
+            instruction: 'The left side: every other note going up',
           ),
-          seq('3 5 7 9', instruction: 'The left side'),
+          seq('3 5 7 9', instruction: 'The right side'),
           seq('1 2 3 4 5', instruction: 'Up the scale, hopping side to side'),
           seq('8 6 4 2'),
           seq('9 7 5 3'),
