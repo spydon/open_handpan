@@ -266,6 +266,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap the fields on screen instead of playing (for testing)';
 
   @override
+  String get sensitivity => 'Detection sensitivity';
+
+  @override
+  String get sensitivitySubtitle =>
+      'Lower it if quiet sounds or ringing notes count as strikes, raise it if soft strikes are missed';
+
+  @override
   String get inputLatency => 'Microphone latency';
 
   @override

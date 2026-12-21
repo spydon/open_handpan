@@ -55,6 +55,17 @@ class SettingsScreen extends ConsumerWidget {
                         notifier.update((s) => s.copyWith(tapInput: v)),
                   ),
                   ListTile(
+                    title: Text(l10n.sensitivity),
+                    subtitle: Text(l10n.sensitivitySubtitle),
+                  ),
+                  Slider(
+                    value: settings.sensitivity,
+                    divisions: 10,
+                    label: '${(settings.sensitivity * 100).round()}%',
+                    onChanged: (v) =>
+                        notifier.update((s) => s.copyWith(sensitivity: v)),
+                  ),
+                  ListTile(
                     title: Text(l10n.inputLatency),
                     subtitle: Text(
                       l10n.inputLatencySubtitle(settings.inputLatencyMs),

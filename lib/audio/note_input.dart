@@ -8,9 +8,11 @@ import '../calibration/calibration_profile.dart';
 import '../instrument/handpan_scale.dart';
 import '../instrument/scales/d_kurd_10.dart';
 import '../progress/progress.dart';
+import '../settings.dart';
 import 'clock.dart';
 import 'note_classifier.dart';
 import 'onset_analyzer.dart';
+import 'strike_gate.dart';
 
 /// A note (or tak) the player played.
 class NoteEvent {
@@ -52,6 +54,11 @@ final noteInputProvider = Provider<NoteInput>((ref) {
   final input = NoteInput(
     scale: ref.watch(currentScaleProvider),
     calibration: ref.read(calibrationProvider),
+    sensitivity: ref.read(settingsProvider).sensitivity,
+  );
+  ref.listen(
+    settingsProvider.select((s) => s.sensitivity),
+    (_, value) => input.sensitivity = value,
   );
   // Keep the same instance (and microphone) when the calibration changes.
   ref.listen(calibrationProvider, (_, profile) => input.calibration = profile);
@@ -64,14 +71,51 @@ final noteInputProvider = Provider<NoteInput>((ref) {
 /// Screens that need input call [acquire] and [release]; the microphone is
 /// on while at least one screen holds it.
 class NoteInput {
-  NoteInput({required this.scale, CalibrationProfile? calibration})
-    // ignore: prefer_initializing_formals
-    : _calibration = calibration;
+  // The private fields have setters with side effects.
+  // ignore_for_file: prefer_initializing_formals
+  NoteInput({
+    required this.scale,
+    CalibrationProfile? calibration,
+    double sensitivity = 0.5,
+  }) : _calibration = calibration,
+       _sensitivity = sensitivity;
 
   final HandpanScale scale;
   CalibrationProfile? _calibration;
 
   CalibrationProfile? get calibration => _calibration;
+
+  double _sensitivity;
+  late final StrikeGate _gate = StrikeGate(minLoudnessDb: _minLoudnessDb);
+
+  /// 0 = only clear, loud strikes count, 1 = very sensitive.
+  double get sensitivity => _sensitivity;
+
+  set sensitivity(double value) {
+    _sensitivity = value.clamp(0, 1);
+    _gate.minLoudnessDb = _minLoudnessDb;
+    _classifier = _makeClassifier();
+  }
+
+  /// Minimum strike loudness: well above the noise floor, and (when
+  /// calibrated) not far below a normal strike.
+  double get _minLoudnessDb {
+    final shift = (0.5 - _sensitivity) * 20; // ±10 dB
+    final profile = _calibration;
+    final aboveNoise = (profile?.noiseFloorDb ?? -60) + 15;
+    final belowNormal = profile == null ? -120.0 : profile.normalLevelDb - 28;
+    return (aboveNoise > belowNormal ? aboveNoise : belowNormal) + shift;
+  }
+
+  /// Required similarity to a note template: 0.6 (strict) .. 0.4 (sensitive).
+  double get _minConfidence => 0.6 - 0.2 * _sensitivity;
+
+  NoteClassifier _makeClassifier() => NoteClassifier(
+    scale: scale,
+    sampleRate: _sampleRate,
+    calibration: _calibration,
+    minConfidence: _minConfidence,
+  );
 
   set calibration(CalibrationProfile? profile) {
     _calibration = profile;
@@ -79,12 +123,9 @@ class NoteInput {
       _analyzer!.config = _analyzer!.config.copyWith(
         noiseFloorDb: profile?.noiseFloorDb ?? -60,
       );
-      _classifier = NoteClassifier(
-        scale: scale,
-        sampleRate: _sampleRate,
-        calibration: profile,
-      );
+      _classifier = _makeClassifier();
     }
+    _gate.minLoudnessDb = _minLoudnessDb;
   }
 
   final _events = StreamController<NoteEvent>.broadcast();
@@ -200,11 +241,7 @@ class NoteInput {
       sampleRate: _sampleRate,
       config: OnsetConfig(noiseFloorDb: calibration?.noiseFloorDb ?? -60),
     );
-    _classifier = NoteClassifier(
-      scale: scale,
-      sampleRate: _sampleRate,
-      calibration: calibration,
-    );
+    _classifier = _makeClassifier();
     _samples = 0;
     _streamStartUs = null;
     _carry = null;
@@ -249,6 +286,7 @@ class NoteInput {
           _streamStartUs! + (analysis.sampleIndex / _sampleRate * 1e6).round();
       if (timeUs < _mutedUntilUs) continue;
       _analyses.add((analysis, timeUs));
+      if (!_gate.accept(timeUs, analysis.loudnessDb)) continue;
       final classification = classifier.classify(analysis);
       final note = classification.note;
       if (note == null) continue;

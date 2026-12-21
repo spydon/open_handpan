@@ -274,9 +274,21 @@ class LessonSession extends ChangeNotifier {
         : event.note;
   }
 
+  /// When the last ordered note was accepted.
+  int? _lastAcceptedUs;
+
+  /// Ignore onsets this soon after an accepted note: they are almost always
+  /// the bloom of that strike rather than a new one.
+  static const _refractoryUs = 150000;
+
   void _onOrderedEvent(NoteEvent event) {
     final target = currentTarget;
     if (target == null) return;
+    if (!event.simulated &&
+        _lastAcceptedUs != null &&
+        event.timeUs - _lastAcceptedUs! < _refractoryUs) {
+      return;
+    }
     final notes = orderedNotes;
     final previous = position > 0 ? notes[position - 1] : null;
     if (event.matches(target, previousExpected: previous)) {
@@ -285,6 +297,7 @@ class LessonSession extends ChangeNotifier {
       lastCorrect = target;
       wrongNote = null;
       _currentMissed = false;
+      _lastAcceptedUs = event.timeUs;
       position++;
       if (position >= notes.length) {
         _completeExercise(results.where((r) => r == true).length, notes.length);

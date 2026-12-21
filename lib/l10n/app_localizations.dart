@@ -517,6 +517,18 @@ abstract class AppLocalizations {
   /// **'Tap the fields on screen instead of playing (for testing)'**
   String get tapInputSubtitle;
 
+  /// No description provided for @sensitivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Detection sensitivity'**
+  String get sensitivity;
+
+  /// No description provided for @sensitivitySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower it if quiet sounds or ringing notes count as strikes, raise it if soft strikes are missed'**
+  String get sensitivitySubtitle;
+
   /// No description provided for @inputLatency.
   ///
   /// In en, this message translates to:

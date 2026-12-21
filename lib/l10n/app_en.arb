@@ -81,6 +81,8 @@
   "countInSoundSubtitle": "Audible clicks before rhythm exercises",
   "tapInput": "Tap input",
   "tapInputSubtitle": "Tap the fields on screen instead of playing (for testing)",
+  "sensitivity": "Detection sensitivity",
+  "sensitivitySubtitle": "Lower it if quiet sounds or ringing notes count as strikes, raise it if soft strikes are missed",
   "inputLatency": "Microphone latency",
   "inputLatencySubtitle": "{ms} ms. Raise it if you're always judged late.",
   "@inputLatencySubtitle": {"placeholders": {"ms": {"type": "int"}}},
