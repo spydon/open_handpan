@@ -72,3 +72,6 @@ for size in (192, 512):
     save(compose(size, 0.86, radius=0.22), f'web/icons/Icon-{size}.png')
     save(compose(size, 0.72), f'web/icons/Icon-maskable-{size}.png')
 save(compose(64, 0.96, background=None), 'web/favicon.png')
+
+# Small logo shown in the app itself (top bar of the home screen).
+save(compose(192, 1, background=None), 'assets/icon/logo.png')

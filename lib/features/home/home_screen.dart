@@ -100,6 +100,12 @@ class _TopBar extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
       child: Row(
         children: [
+          Semantics(
+            label: l10n.appTitle,
+            image: true,
+            child: Image.asset('assets/icon/logo.png', width: 32, height: 32),
+          ),
+          const SizedBox(width: 16),
           Tooltip(
             message: l10n.streakDays(streak),
             child: Row(
@@ -129,17 +135,7 @@ class _TopBar extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              l10n.appTitle,
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(letterSpacing: 1.2, color: AppColors.teal),
-            ),
-          ),
+          const Spacer(),
           IconButton(
             tooltip: l10n.settings,
             onPressed: () => context.push('/settings'),
