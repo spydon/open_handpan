@@ -6,7 +6,7 @@ import 'package:open_handpan/audio/dsp.dart';
 import 'package:open_handpan/audio/note_classifier.dart';
 import 'package:open_handpan/audio/onset_analyzer.dart';
 import 'package:open_handpan/curriculum/models.dart' show tak;
-import 'package:open_handpan/instrument/scales/d_kurd_10.dart';
+import 'package:open_handpan/instrument/scales/d_kurd.dart';
 
 const sr = 44100.0;
 

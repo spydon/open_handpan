@@ -12,17 +12,18 @@ import 'features/lesson/lesson_screen.dart';
 import 'features/lesson/result_screen.dart';
 import 'features/practice/practice_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/setup/setup_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'progress/progress.dart';
 import 'theme.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final prefs = ref.read(sharedPreferencesProvider);
-  // Show calibration once on first launch.
+  // On first launch, ask about the instrument and then calibrate.
   final firstLaunch = !(prefs.getBool('onboarded') ?? false);
   if (firstLaunch) prefs.setBool('onboarded', true);
   return GoRouter(
-    initialLocation: firstLaunch ? '/calibration' : '/',
+    initialLocation: firstLaunch ? '/setup?first=1' : '/',
     routes: [
       GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
       GoRoute(
@@ -47,6 +48,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/calibration',
         builder: (context, state) => const CalibrationScreen(),
+      ),
+      GoRoute(
+        path: '/setup',
+        builder: (context, state) =>
+            SetupScreen(firstLaunch: state.uri.queryParameters['first'] == '1'),
       ),
       GoRoute(
         path: '/settings',

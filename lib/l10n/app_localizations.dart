@@ -594,6 +594,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play a few lessons first so we know what to practise.'**
   String get practiceEmpty;
+
+  /// No description provided for @setupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your handpan'**
+  String get setupTitle;
+
+  /// No description provided for @setupIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us about your D Kurd so the diagrams match what you see in front of you.'**
+  String get setupIntro;
+
+  /// No description provided for @setupNoteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'How many notes does it have?'**
+  String get setupNoteCount;
+
+  /// No description provided for @setupNoteCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the ding in the middle too.'**
+  String get setupNoteCountHint;
+
+  /// No description provided for @setupNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} notes'**
+  String setupNotes(int count);
+
+  /// No description provided for @setupOrientation.
+  ///
+  /// In en, this message translates to:
+  /// **'How is it turned towards you?'**
+  String get setupOrientation;
+
+  /// No description provided for @setupSingleTowardsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'One note towards you'**
+  String get setupSingleTowardsYou;
+
+  /// No description provided for @setupPairTowardsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Two notes towards you'**
+  String get setupPairTowardsYou;
+
+  /// No description provided for @setupYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get setupYou;
+
+  /// No description provided for @setupContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get setupContinue;
+
+  /// No description provided for @setupChangeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Stars and calibration are kept separately for each number of notes.'**
+  String get setupChangeWarning;
 }
 
 class _AppLocalizationsDelegate

@@ -14,8 +14,9 @@ and better note detection.
 - Every unit ends with a song that is taught phrase by phrase.
 - There is a daily streak and a practice hub built from the notes you miss most.
 
-Only a **10-note D Kurd** (D3 | A3 B♭3 C4 D4 E4 F4 G4 A4 C5) is supported for
-now. See [CHECKLIST.md](CHECKLIST.md) for what is implemented and what is
+Only the **D Kurd** is supported for now, with **9 or 10 notes**
+(D3 | A3 B♭3 C4 D4 E4 F4 G4 A4, plus C5 on the 10-note), turned with either one
+note or two notes towards you. You pick these on first launch or in settings. See [CHECKLIST.md](CHECKLIST.md) for what is implemented and what is
 planned.
 
 ## Running
@@ -55,9 +56,9 @@ lib/
   audio/          microphone, onset detection, classification, sounds (flutter_soloud)
   calibration/    calibration flow and stored profile
   curriculum/     models, pattern DSL, song build-up generator, scoring
-    content/      the D Kurd 10 curriculum, one file per unit
+    content/      the D Kurd 10 curriculum, one file per unit (adapted for 9 notes)
   features/       screens: home path, lesson player, results, calibration, settings, tuner, practice
-  instrument/     scale model and the D Kurd 10 layout
+  instrument/     scale model, D Kurd 9/10 layouts and the instrument setup
   practice/       practice lesson generator
   progress/       stars, streak, unlock rules, mistake history (shared_preferences)
   widgets/        handpan diagram, staff notation, mic status

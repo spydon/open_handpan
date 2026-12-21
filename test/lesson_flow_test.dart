@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:open_handpan/app.dart';
 import 'package:open_handpan/audio/note_input.dart';
 import 'package:open_handpan/curriculum/curriculum_provider.dart';
 import 'package:open_handpan/curriculum/models.dart';
+import 'package:open_handpan/instrument/instrument_setup.dart';
+import 'package:open_handpan/instrument/scales/d_kurd.dart';
 import 'package:open_handpan/progress/progress.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,8 +18,11 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-Future<ProviderContainer> pumpApp(WidgetTester tester) async {
-  SharedPreferences.setMockInitialValues({'onboarded': true});
+Future<ProviderContainer> pumpApp(
+  WidgetTester tester, {
+  bool onboarded = true,
+}) async {
+  SharedPreferences.setMockInitialValues({'onboarded': onboarded});
   final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer(
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
@@ -61,6 +67,28 @@ Future<void> playLesson(
 }
 
 void main() {
+  testWidgets('first launch asks about the handpan, then calibrates', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    addTearDown(tester.view.reset);
+    final container = await pumpApp(tester, onboarded: false);
+    expect(find.text('Your handpan'), findsOneWidget);
+    await tester.tap(find.text('9 notes'));
+    await tester.tap(find.text('Two notes towards you'));
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('Continue'), 200);
+    await tester.tap(find.text('Continue'));
+    await settle(tester);
+    expect(container.read(instrumentSetupProvider).noteCount, 9);
+    expect(
+      container.read(instrumentSetupProvider).orientation,
+      HandpanOrientation.pairTowardsYou,
+    );
+    expect(container.read(curriculumProvider).scaleId, 'd_kurd_9');
+    expect(find.text('Begin'), findsOneWidget);
+  });
+
   testWidgets('home shows the path with the first lesson', (tester) async {
     await pumpApp(tester);
     expect(find.text('Foundations'), findsOneWidget);

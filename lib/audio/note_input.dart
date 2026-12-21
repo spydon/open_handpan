@@ -6,13 +6,14 @@ import 'package:record/record.dart';
 
 import '../calibration/calibration_profile.dart';
 import '../instrument/handpan_scale.dart';
-import '../instrument/scales/d_kurd_10.dart';
-import '../progress/progress.dart';
+import '../instrument/instrument_setup.dart';
 import '../settings.dart';
 import 'clock.dart';
 import 'note_classifier.dart';
 import 'onset_analyzer.dart';
 import 'strike_gate.dart';
+
+export '../instrument/instrument_setup.dart' show currentScaleProvider;
 
 /// A note (or tak) the player played.
 class NoteEvent {
@@ -46,13 +47,11 @@ class NoteEvent {
 
 enum MicState { off, starting, listening, denied, error }
 
-final currentScaleProvider = Provider<HandpanScale>(
-  (ref) => scaleRegistry[ref.watch(selectedScaleIdProvider)]!,
-);
-
 final noteInputProvider = Provider<NoteInput>((ref) {
+  // The orientation only changes the drawing, so only rebuild for new notes.
+  ref.watch(currentScaleProvider.select((s) => s.id));
   final input = NoteInput(
-    scale: ref.watch(currentScaleProvider),
+    scale: ref.read(currentScaleProvider),
     calibration: ref.read(calibrationProvider),
     sensitivity: ref.read(settingsProvider).sensitivity,
   );

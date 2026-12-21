@@ -14,7 +14,9 @@ the same change that implements (or removes) something.
 ## Instrument model
 - [x] Scale model where notes are referred to by index (0 = ding), not pitch
 - [x] D Kurd 10 (D3 | A3 B♭3 C4 D4 E4 F4 G4 A4 C5) with zig-zag layout
-- [x] Scale registry and selected-scale provider (only D Kurd 10 is registered)
+- [x] D Kurd 9 (same without C5); its path is the D Kurd 10 path with C5 dropped from runs and moved down an octave in rhythms and songs
+- [x] Instrument setup on first launch and in settings: 9 or 10 notes, one or two notes towards you
+- [x] Progress and calibration stored per note count
 
 ## Audio detection
 - [x] Microphone PCM stream via `record` (Android `unprocessed` source, web)
@@ -130,7 +132,7 @@ the same change that implements (or removes) something.
 - [ ] Recorded real-handpan test fixtures for the detector
 
 ## Follow-ups
-- [ ] **Support other handpan scales and note counts.** Scale picker, per-scale curriculum (content is already index-based), and calibration per scale. Comes first among the follow-ups.
+- [ ] **Support other handpan scales.** Scale picker, per-scale curriculum (content is already index-based). 9/10-note D Kurd is done. Comes first among the follow-ups.
 - [ ] Bottom notes / mutant layouts
 - [ ] Harmonics technique section
 - [ ] Slaps / muted notes section

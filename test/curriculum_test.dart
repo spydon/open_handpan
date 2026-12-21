@@ -3,7 +3,7 @@ import 'package:open_handpan/curriculum/content/d_kurd_10/curriculum.dart';
 import 'package:open_handpan/curriculum/dsl.dart';
 import 'package:open_handpan/curriculum/models.dart';
 import 'package:open_handpan/curriculum/song.dart';
-import 'package:open_handpan/instrument/scales/d_kurd_10.dart';
+import 'package:open_handpan/instrument/scales/d_kurd.dart';
 
 bool _validNote(int n) => n == tak || (n >= 0 && n < dKurd10.length);
 

@@ -307,4 +307,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get practiceEmpty =>
       'Play a few lessons first so we know what to practise.';
+
+  @override
+  String get setupTitle => 'Your handpan';
+
+  @override
+  String get setupIntro =>
+      'Tell us about your D Kurd so the diagrams match what you see in front of you.';
+
+  @override
+  String get setupNoteCount => 'How many notes does it have?';
+
+  @override
+  String get setupNoteCountHint => 'Count the ding in the middle too.';
+
+  @override
+  String setupNotes(int count) {
+    return '$count notes';
+  }
+
+  @override
+  String get setupOrientation => 'How is it turned towards you?';
+
+  @override
+  String get setupSingleTowardsYou => 'One note towards you';
+
+  @override
+  String get setupPairTowardsYou => 'Two notes towards you';
+
+  @override
+  String get setupYou => 'You';
+
+  @override
+  String get setupContinue => 'Continue';
+
+  @override
+  String get setupChangeWarning =>
+      'Stars and calibration are kept separately for each number of notes.';
 }

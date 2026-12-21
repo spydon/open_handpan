@@ -28,6 +28,8 @@ class SettingsScreen extends ConsumerWidget {
                 leading: const Icon(Icons.album_outlined),
                 title: Text(l10n.instrument),
                 subtitle: Text(scale.name),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/setup'),
               ),
             ),
             Card(

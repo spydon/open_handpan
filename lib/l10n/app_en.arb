@@ -94,5 +94,17 @@
   "reset": "Reset",
   "cancel": "Cancel",
   "instrument": "Instrument",
-  "practiceEmpty": "Play a few lessons first so we know what to practise."
+  "practiceEmpty": "Play a few lessons first so we know what to practise.",
+  "setupTitle": "Your handpan",
+  "setupIntro": "Tell us about your D Kurd so the diagrams match what you see in front of you.",
+  "setupNoteCount": "How many notes does it have?",
+  "setupNoteCountHint": "Count the ding in the middle too.",
+  "setupNotes": "{count} notes",
+  "@setupNotes": {"placeholders": {"count": {"type": "int"}}},
+  "setupOrientation": "How is it turned towards you?",
+  "setupSingleTowardsYou": "One note towards you",
+  "setupPairTowardsYou": "Two notes towards you",
+  "setupYou": "You",
+  "setupContinue": "Continue",
+  "setupChangeWarning": "Stars and calibration are kept separately for each number of notes."
 }
