@@ -355,4 +355,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get handpanDiagram => 'Handpan diagram';
+
+  @override
+  String get about => 'About';
 }

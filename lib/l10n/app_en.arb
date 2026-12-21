@@ -110,5 +110,6 @@
   "lessonNodeLabel": "{title}, {status}",
   "@lessonNodeLabel": {"placeholders": {"title": {"type": "String"}, "status": {"type": "String"}}},
   "lessonOpen": "Ready to play",
-  "handpanDiagram": "Handpan diagram"
+  "handpanDiagram": "Handpan diagram",
+  "about": "About"
 }

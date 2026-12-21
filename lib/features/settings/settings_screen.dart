@@ -106,7 +106,7 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   ListTile(
                     leading: const Icon(Icons.info_outline),
-                    title: Text(l10n.appTitle),
+                    title: Text(l10n.about),
                     onTap: () => showLicensePage(
                       context: context,
                       applicationName: l10n.appTitle,
