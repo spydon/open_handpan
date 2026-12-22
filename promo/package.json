@@ -1,0 +1,11 @@
+{
+  "name": "open-handpan-promo",
+  "private": true,
+  "description": "Renders the Open Handpan promo video",
+  "scripts": {
+    "render": "node render.js 60 open_handpan_promo.mp4"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

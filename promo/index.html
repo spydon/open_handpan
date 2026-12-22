@@ -1,0 +1,381 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=Manrope:wght@400;500;600&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0b141b; }
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  canvas { position: absolute; inset: 0; }
+  .abs { position: absolute; will-change: transform, opacity; }
+  #pan { width: 1000px; height: 1000px; left: 0; top: 0; transform-origin: 0 0; }
+  #pan img { width: 100%; height: 100%; clip-path: circle(49.3% at 50% 50.1%); display: block; transform: rotate(180deg); }
+  #pan .shade { position: absolute; inset: 0; border-radius: 50%;
+    box-shadow: 0 60px 140px rgba(0,0,0,.65), 0 0 0 2px rgba(217,164,65,.25);
+    background: radial-gradient(circle at 35% 25%, rgba(255,240,210,.10), transparent 55%),
+                radial-gradient(circle at 50% 50%, transparent 60%, rgba(10,18,24,.35) 100%); }
+  .phone { width: 480px; height: 853px; left: 0; top: 0; transform-origin: 50% 50%;
+    border-radius: 64px; background: #0a0f13; padding: 14px; box-sizing: border-box;
+    box-shadow: 0 50px 120px rgba(0,0,0,.6), inset 0 0 0 2px #2b3a42, 0 0 0 1px #3a4a52; }
+  .phone .screen { position: relative; width: 100%; height: 100%; border-radius: 50px; overflow: hidden; background: #13202a; }
+  .phone .screen > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .phone .notch { position: absolute; top: 26px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: #05080a; box-shadow: inset 0 0 0 3px #11181d; z-index: 3; }
+  .txt { color: #F3EEE4; font-family: 'Manrope', sans-serif; }
+  .h { font-family: 'Fraunces', serif; font-weight: 360; font-optical-sizing: none; font-variation-settings: 'opsz' 40; letter-spacing: -0.5px; line-height: 1.08; }
+  .sub { color: #b9cdc6; font-size: 34px; line-height: 1.45; font-weight: 400; }
+  .rule { height: 3px; background: linear-gradient(90deg, #D9A441, rgba(217,164,65,0)); border-radius: 2px; }
+  .chip { font-family: 'Manrope'; font-weight: 600; font-size: 30px; color: #e9f5ef; padding: 10px 22px 10px 16px;
+    border-radius: 999px; background: rgba(95,163,126,.22); box-shadow: inset 0 0 0 2px rgba(95,163,126,.7);
+    display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+  .chip i { width: 34px; height: 34px; border-radius: 50%; background: #5FA37E; display: grid; place-items: center; font-style: normal; font-size: 22px; color: #0d1a14; }
+  .center { text-align: center; }
+  #fade { position: absolute; inset: 0; background: #05090c; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <canvas id="back" width="1920" height="1080"></canvas>
+
+  <div id="pan" class="abs"><img src="../assets/icon/handpan.png"><div class="shade"></div></div>
+
+  <div id="phoneA" class="abs phone"><div class="screen">
+    <img id="scrA1" src="../screenshots/images/2_sequence.png"><img id="scrA2" src="../screenshots/images/1_home.png"><img id="scrA3" src="../screenshots/images/5_song.png">
+  </div><div class="notch"></div></div>
+  <div id="phoneB" class="abs phone"><div class="screen"><canvas id="resultCanvas" width="1080" height="1920"></canvas></div><div class="notch"></div></div>
+
+  <canvas id="fx" width="1920" height="1080"></canvas>
+
+  <!-- copy -->
+  <div id="t1" class="abs txt h center" style="width:1920px;font-size:76px;top:905px;left:0">Learn the handpan.</div>
+  <div id="t2" class="abs txt" style="left:1040px;top:330px;width:800px">
+    <div class="h" style="font-size:96px">Learn the<br>handpan.</div>
+    <div class="rule" id="t2rule" style="margin:38px 0 34px;width:180px"></div>
+    <div class="sub">Play your real instrument.<br>The app listens as you play.</div>
+  </div>
+  <div id="t3" class="abs txt center" style="left:730px;top:150px;width:520px">
+    <div class="h" style="font-size:70px">It hears<br>every note.</div>
+  </div>
+  <div id="t3b" class="abs txt sub center" style="left:715px;top:820px;width:560px;font-size:30px">No tapping. Just play, and it<br>checks each note and your timing.</div>
+  <div id="chips"></div>
+  <div id="t4" class="abs txt" style="left:150px;top:330px;width:700px">
+    <div class="h" style="font-size:88px">Step by step.</div>
+    <div class="rule" style="margin:36px 0 32px;width:160px"></div>
+    <div class="sub">Short lessons, grouped into units<br>that grow with you, from your<br>first ding to full grooves.</div>
+  </div>
+  <div id="t5" class="abs txt" style="left:150px;top:330px;width:700px">
+    <div class="h" style="font-size:88px">Earn your stars.</div>
+    <div class="rule" style="margin:36px 0 32px;width:160px"></div>
+    <div class="sub">Three stars for a clean run.<br>Keep a daily streak going and<br>practise the notes you miss most.</div>
+  </div>
+  <div id="t6" class="abs txt" style="left:150px;top:330px;width:760px">
+    <div class="h" style="font-size:88px">Play real songs.</div>
+    <div class="rule" style="margin:36px 0 32px;width:160px"></div>
+    <div class="sub">Every unit ends with a song,<br>taught phrase by phrase.</div>
+  </div>
+  <div id="t7" class="abs txt center" style="left:0;top:690px;width:1920px">
+    <div class="h" style="font-size:124px">Open Handpan</div>
+    <div class="rule" id="t7rule" style="margin:34px auto 30px;width:220px;background:linear-gradient(90deg,rgba(217,164,65,0),#D9A441,rgba(217,164,65,0))"></div>
+    <div class="sub" style="font-size:32px;letter-spacing:.5px;color:#d8e4df">Free &amp; open source &nbsp;·&nbsp; No ads &nbsp;·&nbsp; No accounts</div>
+    <div style="font-size:24px;color:#8FB3A5;margin-top:18px;letter-spacing:1px;font-weight:500">github.com/spydon/open_handpan</div>
+  </div>
+  <div id="fade"></div>
+</div>
+
+<script src="score.js"></script>
+<script>
+const W = 1920, H = 1080;
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = k => { k = clamp(k); return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+const easeOut = k => 1 - Math.pow(1 - clamp(k), 3);
+const backOut = k => { k = clamp(k); const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const win = (t, a, b, fi = .6, fo = .6) => Math.min(easeOut(seg(t, a, a + fi)), 1 - ease(seg(t, b - fo, b)));
+// keyframed value: [[t, v], ...] with eased transitions
+function kf(t, keys) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) {
+    const [t0, v0] = keys[i - 1], [t1, v1] = keys[i];
+    const k = ease((t - t0) / (t1 - t0));
+    return Array.isArray(v0) ? v0.map((v, j) => lerp(v, v1[j], k)) : lerp(v0, v1, k);
+  }
+  return keys[keys.length - 1][1];
+}
+
+// tone field centres on the photo as shown (rotated 180°, biggest field at the bottom), player's-eye layout of a D Kurd 9
+const FIELD = { D3: [.507, .525, .2], A3: [.481, .915, .1], Bb3: [.186, .760, .1], C4: [.802, .792, .1], D4: [.101, .444, .1],
+  E4: [.909, .477, .1], F4: [.261, .172, .1], G4: [.770, .199, .1], A4: [.518, .097, .1] };
+const EV = SCORE.events;
+
+// ---------- geometry per scene ----------
+function panGeo(t) {
+  const [x, y, d] = kf(t, [
+    [0, [960, 520, 520]], [3.2, [960, 470, 600]], [5.8, [960, 455, 610]], [7.2, [560, 540, 700]],
+    [8.6, [540, 540, 690]], [10.0, [410, 560, 600]], [15.0, [400, 560, 600]], [16.2, [-420, 600, 600]],
+    [23.6, [-420, 600, 600]], [25.2, [960, 360, 420]], [30, [960, 350, 430]]]);
+  const rot = kf(t, [[0, -6], [6, 0], [15, 3], [16.2, -20], [23.6, -20], [25.2, 0], [30, 3]]);
+  const op = t < 16.5 ? easeOut(seg(t, 0.1, 2.0)) : t < 23.6 ? 0 : easeOut(seg(t, 23.7, 25));
+  return { x, y, d, rot, op };
+}
+function fieldPos(g, note) {
+  const [u, v, r] = FIELD[note];
+  const a = g.rot * Math.PI / 180, dx = (u - .5) * g.d, dy = (v - .5) * g.d;
+  return { x: g.x + dx * Math.cos(a) - dy * Math.sin(a), y: g.y + dx * Math.sin(a) + dy * Math.cos(a), r: (note === 'D3' ? .1 : .07) * g.d };
+}
+function phoneAGeo(t) {
+  const [x, y, s, r] = kf(t, [
+    [8.6, [2400, 600, .95, 8]], [10.0, [1500, 545, 1, 0]], [15.0, [1500, 545, 1, 0]], [16.2, [1110, 545, 1, -3]],
+    [20.8, [1080, 545, 1, -3]], [22.0, [1320, 545, 1.03, 0]], [23.8, [1340, 545, 1.03, 1]], [25.0, [1340, 1500, .95, 6]]]);
+  return { x, y, s, r, op: t < 8.6 || t > 25 ? 0 : 1 };
+}
+function phoneBGeo(t) {
+  const [x, y, s, r] = kf(t, [[17.4, [1560, 1600, .95, 10]], [18.6, [1560, 585, 1, 4]], [20.6, [1580, 575, 1, 4]], [21.6, [2300, 600, .95, 14]]]);
+  return { x, y, s, r, op: t > 17.3 && t < 21.7 ? 1 : 0 };
+}
+function setPhone(el, g, t) {
+  el.style.opacity = g.op;
+  el.style.transform = `translate(${g.x - 240}px, ${g.y - 426.5 + Math.sin(t * 1.1) * 6}px) rotate(${g.r}deg) scale(${g.s})`;
+}
+
+// ---------- result screen with animated stars ----------
+const res = $('resultCanvas'), rctx = res.getContext('2d');
+const resImg = new Image(); resImg.src = "../screenshots/images/4_result.png";
+const STARS = [[369, 915], [540, 915], [711, 915]];
+const STAR_T = [52, 53, 54].map(e => e * SCORE.E);
+function starPath(c, x, y, R, r) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  c.closePath();
+}
+function drawResult(t) {
+  rctx.drawImage(resImg, 0, 0);
+  // paint out the static stars with the background just above them
+  rctx.drawImage(resImg, 250, 800, 580, 20, 250, 820, 580, 200);
+  STARS.forEach(([x, y], i) => {
+    const k = seg(t, STAR_T[i] - .02, STAR_T[i] + .45);
+    starPath(rctx, x, y, 62, 27); rctx.fillStyle = 'rgba(255,255,255,.10)'; rctx.fill();
+    if (k > 0) {
+      const s = backOut(k);
+      rctx.save(); rctx.translate(x, y); rctx.scale(s, s); rctx.rotate((1 - s) * .6);
+      starPath(rctx, 0, 0, 64, 28); rctx.fillStyle = '#D9A441';
+      rctx.shadowColor = 'rgba(217,164,65,.8)'; rctx.shadowBlur = 40 * (1 - seg(t, STAR_T[i] + .2, STAR_T[i] + 1.2)); rctx.fill();
+      rctx.restore();
+    }
+  });
+}
+function starScreenPos(g, i) {
+  // phone screen 452x825 inside a 480x853 frame, screenshot 1080x1920
+  const sx = (STARS[i][0] / 1080) * 452 - 226, sy = (STARS[i][1] / 1920) * 825 - 412.5;
+  const a = g.r * Math.PI / 180, s = g.s, yy = g.y + Math.sin((globalT + 1) * 1.1) * 6;
+  return { x: g.x + s * (sx * Math.cos(a) - sy * Math.sin(a)), y: yy + s * (sx * Math.sin(a) + sy * Math.cos(a)) };
+}
+
+// ---------- background ----------
+const bg = $('bg').getContext('2d');
+let rs = 7; const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
+const MOTES = Array.from({ length: 70 }, () => ({ x: rnd() * W, y: rnd() * H, r: .6 + rnd() * 2.2, s: 4 + rnd() * 14, p: rnd() * 6.28, a: .15 + rnd() * .35 }));
+function drawBg(t) {
+  const g = bg.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#13202A'); g.addColorStop(1, '#1C3038');
+  bg.fillStyle = g; bg.fillRect(0, 0, W, H);
+  const blob = (x, y, r, c) => { const rg = bg.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(0,0,0,0)'); bg.fillStyle = rg; bg.fillRect(0, 0, W, H); };
+  blob(400 + Math.sin(t * .21) * 200, 200 + Math.cos(t * .17) * 100, 900, 'rgba(62,124,122,.30)');
+  blob(1600 + Math.cos(t * .15) * 180, 900 + Math.sin(t * .19) * 80, 800, 'rgba(143,179,165,.12)');
+  const pg = panGeo(t);
+  blob(pg.x, pg.y, pg.d * 1.1, `rgba(217,164,65,${.10 * pg.op})`);
+  for (const m of MOTES) {
+    const y = ((m.y - t * m.s) % H + H) % H, x = m.x + Math.sin(t * .4 + m.p) * 20;
+    bg.fillStyle = `rgba(243,238,228,${m.a * (.6 + .4 * Math.sin(t * 1.3 + m.p))})`;
+    bg.beginPath(); bg.arc(x, y, m.r, 0, 6.283); bg.fill();
+  }
+  // vignette
+  const v = bg.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * 1.05);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(3,7,10,.7)'); bg.fillStyle = v; bg.fillRect(0, 0, W, H);
+}
+
+// ---------- effects ----------
+const back = $('back').getContext('2d'), fx = $('fx').getContext('2d');
+const listening = t => t > 9.6 && t < 15.2;
+function drawFx(t) {
+  back.clearRect(0, 0, W, H); fx.clearRect(0, 0, W, H);
+  const pg = panGeo(t);
+  fx.globalCompositeOperation = 'lighter';
+  for (const e of EV) {
+    const dt = t - e.t;
+    if (dt < 0 || dt > 3.2) continue;
+    if (e.note === 'T') { // tak: a faint shimmer on the rim
+      if (pg.op < .05 || dt > .6) continue;
+      const a = (1 - dt / .6) * .25 * pg.op;
+      fx.strokeStyle = `rgba(243,238,228,${a})`; fx.lineWidth = 3;
+      fx.beginPath(); fx.arc(pg.x, pg.y, pg.d * .5 + dt * 60, 0, 6.283); fx.stroke();
+      continue;
+    }
+    const geoT = panGeo(e.t);
+    if (geoT.op < .05 && pg.op < .05) continue;
+    const f = fieldPos(pg, e.note);
+    const green = listening(e.t);
+    const col = green ? [120, 210, 160] : [240, 196, 110];
+    const vis = pg.op * e.vel;
+    // glow on the field
+    const ga = Math.exp(-dt / .35) * .75 * vis;
+    if (ga > .01) {
+      const rg = fx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.9);
+      rg.addColorStop(0, `rgba(${col},${ga})`); rg.addColorStop(1, `rgba(${col},0)`);
+      fx.fillStyle = rg; fx.beginPath(); fx.arc(f.x, f.y, f.r * 1.9, 0, 6.283); fx.fill();
+    }
+    // expanding rings (two)
+    for (let k = 0; k < 2; k++) {
+      const d2 = dt - k * .18; if (d2 < 0) continue;
+      const rr = f.r * (1 + easeOut(d2 / 2.2) * (e.note === 'D3' ? 7 : 4.5));
+      const a = (1 - clamp(d2 / 2.2)) ** 2 * .55 * vis;
+      if (a < .01) continue;
+      fx.strokeStyle = `rgba(${col},${a})`; fx.lineWidth = 3.5 - k * 1.5;
+      fx.beginPath(); fx.arc(f.x, f.y, rr, 0, 6.283); fx.stroke();
+    }
+    // note name floats up from the field
+    const na = Math.min(easeOut(dt / .15), 1 - seg(dt, .6, 1.3)) * vis;
+    if (na > .01 && !(t > 24 && e.t >= 27)) {
+      fx.globalCompositeOperation = 'source-over';
+      fx.font = '600 26px Manrope'; fx.textAlign = 'center';
+      fx.fillStyle = `rgba(243,238,228,${na * .9})`;
+      fx.fillText(e.note.replace('b', '♭'), f.x, f.y - f.r - 14 - easeOut(dt / 1.3) * 40);
+      fx.globalCompositeOperation = 'lighter';
+    }
+  }
+  fx.globalCompositeOperation = 'source-over';
+
+  // sound waves from the handpan to the phone while listening
+  if (t > 9.6 && t < 15.6) {
+    const wop = win(t, 9.8, 15.3, .6, .5);
+    const x0 = 780, x1 = 1220, cy = 540;
+    for (const e of EV) {
+      const dt = t - e.t; if (e.note === 'T' || dt < 0 || dt > 1.4 || e.t < 9.4) continue;
+      for (let k = 0; k < 3; k++) {
+        const p = easeOut((dt - k * .08) / 1.1); if (p <= 0 || p >= 1) continue;
+        const x = lerp(x0, x1, p), a = Math.sin(p * Math.PI) * .7 * wop * e.vel;
+        fx.strokeStyle = `rgba(160,220,200,${a})`; fx.lineWidth = 4 - k;
+        fx.beginPath(); fx.arc(x - 140, cy, 140, -.42, .42); fx.stroke();
+      }
+    }
+    // the microphone-style level meter
+    let lvl = 0; for (const e of EV) { const dt = t - e.t; if (dt >= 0 && dt < 2) lvl += e.vel * Math.exp(-dt / .3); }
+    const bars = 21;
+    for (let i = 0; i < bars; i++) {
+      const u = i / (bars - 1), env = Math.sin(u * Math.PI);
+      const h = 6 + 70 * clamp(lvl) * env * (.55 + .45 * Math.sin(t * 23 + i * 1.7));
+      fx.fillStyle = `rgba(143,179,165,${.55 * wop})`;
+      const x = 830 + u * 330;
+      fx.beginPath(); fx.roundRect(x - 4, cy - h / 2, 8, h, 4); fx.fill();
+    }
+  }
+
+  // gold sparkles around the result stars
+  if (t > 19 && t < 22) {
+    const g = phoneBGeo(t);
+    STAR_T.forEach((st, i) => {
+      const dt = t - st; if (dt < 0 || dt > 1.2) return;
+      const c = starScreenPos(g, i);
+      for (let k = 0; k < 12; k++) {
+        const a = k / 12 * 6.283 + i, d = 20 + easeOut(dt / 1.2) * (70 + (k % 3) * 25);
+        const al = (1 - dt / 1.2) * .9;
+        fx.fillStyle = `rgba(240,200,110,${al})`;
+        fx.beginPath(); fx.arc(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, 3.5 - (k % 3), 0, 6.283); fx.fill();
+      }
+    });
+  }
+
+  // music notes rising from the song phone
+  if (t > 21.3 && t < 25) {
+    const g = phoneAGeo(t), op = win(t, 21.4, 24.6, .5, .6);
+    for (const e of EV) {
+      const dt = t - e.t; if (e.note === 'T' || e.t < 20.9 || dt < 0 || dt > 2.4) continue;
+      const side = (e.midi % 2 ? 1 : -1), p = dt / 2.4;
+      const x = g.x + side * (270 + (e.midi % 5) * 18) + Math.sin(dt * 3 + e.midi) * 14;
+      const y = g.y + 160 - easeOut(p) * 420;
+      fx.font = `${46 + (e.midi % 3) * 10}px 'Noto Music', serif`; fx.textAlign = 'center';
+      fx.fillStyle = `rgba(217,164,65,${Math.min(dt / .15, 1) * (1 - p) * op})`;
+      fx.fillText(e.midi % 3 ? '♪' : '♫', x, y);
+    }
+  }
+
+  // final chord: big bloom
+  const fc = t - 27.0;
+  if (fc > 0) {
+    const a = Math.exp(-fc / 1.2) * .5;
+    const rg = back.createRadialGradient(pg.x, pg.y, pg.d * .3, pg.x, pg.y, pg.d * 1.6);
+    rg.addColorStop(0, `rgba(217,164,65,${a})`); rg.addColorStop(1, 'rgba(217,164,65,0)');
+    back.fillStyle = rg; back.fillRect(0, 0, W, H);
+  }
+  // halo behind the handpan
+  back.fillStyle = 'transparent';
+}
+
+// ---------- chips (detected notes) ----------
+const chipEvents = EV.filter(e => e.note !== 'T' && e.t > 9.7 && e.t < 15);
+const chipsEl = $('chips');
+const chipEls = chipEvents.map(e => {
+  const d = document.createElement('div'); d.className = 'abs chip';
+  d.innerHTML = `<i>✓</i>${e.note.replace('b', '♭')}`; chipsEl.appendChild(d); return d;
+});
+function drawChips(t) {
+  const op = win(t, 9.8, 15.3, .5, .5);
+  // show the last 3 detected notes centred under the waves
+  const shown = chipEvents.map((e, i) => [e, i]).filter(([e]) => e.t <= t + .05);
+  chipEls.forEach((el, i) => {
+    const e = chipEvents[i];
+    const rank = shown.length - 1 - i; // 0 = newest
+    if (e.t > t + .05 || rank > 2) { el.style.opacity = 0; return; }
+    const k = backOut(seg(t, e.t + .05, e.t + .4));
+    const pos = 990 + (rank - 1) * -165 ;
+    const x = kf(t, [[e.t + .05, pos + 165], [e.t + .4, pos]]);
+    const fading = rank === 2 ? 1 - seg(t - (shown[shown.length - 1][0].t), 0, .3) : 1;
+    el.style.opacity = op * Math.min(k, 1) * (rank === 2 ? fading : 1);
+    el.style.transform = `translate(${x - 70}px, ${680}px) scale(${.6 + .4 * k})`;
+  });
+}
+
+function text(el, a, b, dy = 30, fi = .9, fo = .6) {
+  const k = win(globalT, a, b, fi, fo);
+  el.style.opacity = k;
+  el.style.transform = `translateY(${(1 - k) * dy}px)`;
+  el.style.filter = `blur(${(1 - k) * 8}px)`;
+}
+
+let globalT = 0;
+function render(t) {
+  globalT = t;
+  drawBg(t);
+  const g = panGeo(t);
+  const pan = $('pan');
+  pan.style.opacity = g.op;
+  pan.style.transform = `translate(${g.x}px, ${g.y}px) rotate(${g.rot}deg) scale(${g.d / 1000}) translate(-500px, -500px)`;
+
+  setPhone($('phoneA'), phoneAGeo(t), t);
+  setPhone($('phoneB'), phoneBGeo(t), t + 1);
+  $('scrA2').style.opacity = clamp((t - 15.2) / .7) * (1 - clamp((t - 21.0) / .7));
+  $('scrA3').style.opacity = clamp((t - 21.0) / .7);
+  drawResult(t);
+
+  drawFx(t);
+  drawChips(t);
+
+  text($('t1'), 3.0, 6.0, 30, 1.2, .5);
+  text($('t2'), 6.6, 9.3, 30, 1.0, .6);
+  $('t2rule').style.width = 180 * easeOut(seg(t, 7.0, 8.0)) + 'px';
+  text($('t3'), 9.9, 15.0, 24, .8, .5);
+  text($('t3b'), 10.6, 15.0, 20, .8, .5);
+  text($('t4'), 15.6, 18.3, 30, .9, .5);
+  text($('t5'), 18.4, 21.0, 30, .8, .5);
+  text($('t6'), 21.2, 24.0, 30, .8, .5);
+  text($('t7'), 25.2, 31, 30, 1.4, .5);
+  $('t7rule').style.width = 220 * easeOut(seg(t, 25.8, 27.2)) + 'px';
+  $('fade').style.opacity = Math.max(1 - seg(t, 0, 1.2), seg(t, 29.0, 30));
+}
+window.render = render;
+window.ready = Promise.all([document.fonts.ready, ...[...document.images, resImg].map(i => i.decode())]).then(() => document.fonts.load('600 26px Manrope'));
+if (!navigator.webdriver) { const s = performance.now(); (function loop() { render(((performance.now() - s) / 1000) % 30); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>
