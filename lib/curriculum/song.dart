@@ -52,7 +52,7 @@ Section songSection(Song song) {
       if (n >= 0) n,
   }.toList()..sort();
   final slowBpm = (song.bpm * 0.7).round();
-  final finalNotation = song.fromStaff ? Notation.staff : Notation.both;
+  final finalNotation = song.fromStaff ? Notation.staff : Notation.tab;
 
   Rhythm inTime(String pattern, int bpm, {Notation? notation}) => rhythm(
     pattern,
@@ -60,7 +60,7 @@ Section songSection(Song song) {
     beatsPerBar: song.beatsPerBar,
     beatUnit: song.beatUnit,
     scoreDynamics: song.scoreDynamics,
-    notation: notation ?? Notation.both,
+    notation: notation ?? Notation.tab,
     windowMs: 140,
   );
 

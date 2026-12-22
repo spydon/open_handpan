@@ -8,8 +8,9 @@ library;
 const int tak = -1;
 
 enum Notation {
-  /// Highlight the notes on the handpan diagram and show the staff.
-  both,
+  /// Highlight the notes on the handpan diagram and show them in handpan tab
+  /// notation (field numbers). Staff notation is only taught later.
+  tab,
 
   /// Only highlight on the handpan diagram.
   diagram,
@@ -95,7 +96,7 @@ class Lesson {
 }
 
 sealed class Exercise {
-  const Exercise({this.instruction, this.notation = Notation.both});
+  const Exercise({this.instruction, this.notation = Notation.tab});
 
   /// Optional custom instruction shown above the exercise.
   final String? instruction;

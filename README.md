@@ -66,7 +66,7 @@ lib/
   instrument/     scale model, D Kurd 9/10 layouts and the instrument setup
   practice/       practice lesson generator
   progress/       stars, streak, unlock rules, mistake history (shared_preferences)
-  widgets/        handpan diagram, staff notation, mic status
+  widgets/        handpan diagram, tab and staff notation, mic status
 assets/icon/      the handpan photo the app icons are made from
 tool/             generate_icons.py and generate_feature_graphic.py: app icons
                   and Play Store images (need Pillow)

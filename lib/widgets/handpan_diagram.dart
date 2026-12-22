@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../instrument/handpan_scale.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
+import 'tab_view.dart' show noteColor, noteLabel;
 
 enum FieldMark {
   /// The note to play now.
@@ -38,8 +39,8 @@ class HandpanDiagram extends StatelessWidget {
   final HandpanScale scale;
   final Map<int, FieldMark> marks;
 
-  /// Notes to play next, in order (scale indices; taks are skipped). Shown
-  /// as numbered badges on the fields, joined by arrows.
+  /// Notes to play next, in order (scale indices; taks are skipped), joined
+  /// by arrows that fade towards the later ones.
   final List<int> sequence;
 
   /// Called with the scale index of a tapped field (simulated input).
@@ -250,6 +251,30 @@ class _HandpanPainter extends CustomPainter {
       );
       canvas.restore();
 
+      // The field number (D for the ding) in the note's colour, as in tab
+      // notation.
+      final label = r * 0.075;
+      canvas.drawCircle(
+        field.center,
+        label,
+        Paint()..color = noteColor(field.note.index),
+      );
+      final number = TextPainter(
+        text: TextSpan(
+          text: noteLabel(field.note.index),
+          style: textStyle.copyWith(
+            color: AppColors.night,
+            fontSize: label * 1.15,
+            fontWeight: FontWeight.w700,
+            height: 1,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      number.paint(
+        canvas,
+        field.center - Offset(number.width / 2, number.height / 2),
+      );
       if (showNames) {
         final painter = TextPainter(
           text: TextSpan(
@@ -260,7 +285,7 @@ class _HandpanPainter extends CustomPainter {
         )..layout();
         painter.paint(
           canvas,
-          field.center - Offset(painter.width / 2, painter.height / 2),
+          field.center + Offset(-painter.width / 2, label * 1.3),
         );
       }
     }
@@ -299,62 +324,6 @@ class _HandpanPainter extends CustomPainter {
         r,
         AppColors.target.withValues(alpha: 0.9 * _stepAlpha(i + 1)),
       );
-    }
-
-    // Badges with the step numbers; a field played more than once gets all
-    // of its numbers (e.g. "1·3").
-    final steps = <int, List<int>>{};
-    for (final (i, n) in notes.indexed) {
-      steps.putIfAbsent(n, () => []).add(i);
-    }
-    for (final MapEntry(key: note, value: indices) in steps.entries) {
-      final field = fields[note];
-      final first = indices.first;
-      final label = indices.map((i) => '${i + 1}').join('·');
-      final text = TextPainter(
-        text: TextSpan(
-          text: label,
-          style: textStyle.copyWith(
-            color: first == 0 ? AppColors.night : Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: r * 0.09,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final height = r * 0.13;
-      final badge = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: field.center,
-          width: math.max(height, text.width + height * 0.5),
-          height: height,
-        ),
-        Radius.circular(height / 2),
-      );
-      final alpha = _stepAlpha(first);
-      canvas.drawRRect(
-        badge,
-        Paint()
-          ..color = (first == 0 ? Colors.white : AppColors.deepSea).withValues(
-            alpha: 0.95 * alpha,
-          ),
-      );
-      canvas.drawRRect(
-        badge,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = AppColors.target.withValues(alpha: alpha),
-      );
-      canvas.saveLayer(
-        badge.outerRect.inflate(2),
-        Paint()..color = Colors.white.withValues(alpha: alpha),
-      );
-      text.paint(
-        canvas,
-        field.center - Offset(text.width / 2, text.height / 2),
-      );
-      canvas.restore();
     }
   }
 

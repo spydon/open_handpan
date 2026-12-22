@@ -11,6 +11,7 @@ import '../../settings.dart';
 import '../../theme.dart';
 import '../../widgets/handpan_diagram.dart';
 import '../../widgets/staff_view.dart';
+import '../../widgets/tab_view.dart';
 import 'lesson_session.dart';
 
 /// Shows the current exercise of a [LessonSession].
@@ -27,7 +28,12 @@ class ExerciseView extends ConsumerWidget {
     final exercise = session.exercise;
     final l10n = AppLocalizations.of(context);
 
-    final showStaff = exercise.notation != Notation.diagram;
+    // Staff notation is only used once the player learns to read it
+    // (sight-reading); before that, notes are written as field numbers.
+    final notation = switch (exercise.notation) {
+      Notation.tab || Notation.staff => exercise.notation,
+      Notation.diagram => null,
+    };
     final showDiagram = exercise.notation != Notation.staff;
     final onTap = settings.tapInput ? input.simulate : null;
 
@@ -58,9 +64,11 @@ class ExerciseView extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             _Extras(session: session),
-            if (showStaff) ...[
+            if (notation != null) ...[
               const SizedBox(height: 12),
-              _staff(ref, exercise),
+              exercise is Rhythm
+                  ? _RhythmNotation(session: session, notation: notation)
+                  : _notation(ref, notation),
             ],
           ],
         );
@@ -193,9 +201,8 @@ class ExerciseView extends ConsumerWidget {
     return null;
   }
 
-  Widget _staff(WidgetRef ref, Exercise exercise) {
-    final scale = ref.watch(currentScaleProvider);
-    if (exercise is Rhythm) return _RhythmStaff(session: session);
+  Widget _notation(WidgetRef ref, Notation notation) {
+    final exercise = session.exercise;
     final notes = session.orderedNotes;
     final hidden = _notesHidden;
     // Long sequences are shown a page at a time so the notes stay readable.
@@ -205,26 +212,46 @@ class ExerciseView extends ConsumerWidget {
         ? (session.position.clamp(0, notes.length - 1) ~/ perPage) * perPage
         : 0;
     final end = paged ? (start + perPage).clamp(0, notes.length) : notes.length;
-    return StaffView(
-      scale: scale,
+    final count = end - start;
+    // Short sequences stay together in the middle rather than spreading out.
+    final slots = paged ? perPage : math.max(count, 6);
+    double xOf(int i) => 0.5 + (i - start - (count - 1) / 2) / slots;
+    Hand? handOf(int i) =>
+        exercise is PlaySequence ? exercise.hands?.elementAtOrNull(i) : null;
+    final result = session.results.elementAtOrNull;
+    if (notation == Notation.staff) {
+      return StaffView(
+        scale: ref.watch(currentScaleProvider),
+        notes: [
+          for (var i = start; i < end; i++)
+            StaffNote(
+              note: notes[i],
+              x: xOf(i),
+              hand: handOf(i),
+              state: switch (result(i)) {
+                true => StaffNoteState.correct,
+                false => StaffNoteState.wrong,
+                null when hidden => StaffNoteState.hidden,
+                null when i == session.position => StaffNoteState.active,
+                null => StaffNoteState.normal,
+              },
+            ),
+        ],
+      );
+    }
+    return TabView(
       notes: [
         for (var i = start; i < end; i++)
-          StaffNote(
+          TabNote(
             note: notes[i],
-            x: paged
-                ? (i - start + 0.5) / perPage
-                : notes.length == 1
-                ? 0.5
-                : i / (notes.length - 1),
-            hand: exercise is PlaySequence
-                ? exercise.hands?.elementAtOrNull(i)
-                : null,
-            state: switch (session.results.elementAtOrNull(i)) {
-              true => StaffNoteState.correct,
-              false => StaffNoteState.wrong,
-              null when hidden => StaffNoteState.hidden,
-              null when i == session.position => StaffNoteState.active,
-              null => StaffNoteState.normal,
+            x: xOf(i),
+            hand: handOf(i),
+            state: switch (result(i)) {
+              true => TabNoteState.correct,
+              false => TabNoteState.wrong,
+              null when hidden => TabNoteState.hidden,
+              null when i == session.position => TabNoteState.active,
+              null => TabNoteState.normal,
             },
           ),
       ],
@@ -232,15 +259,15 @@ class ExerciseView extends ConsumerWidget {
   }
 }
 
-class _RhythmStaff extends ConsumerWidget {
-  const _RhythmStaff({required this.session});
+class _RhythmNotation extends ConsumerWidget {
+  const _RhythmNotation({required this.session, required this.notation});
 
   final LessonSession session;
+  final Notation notation;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rhythm = session.exercise as Rhythm;
-    final scale = ref.watch(currentScaleProvider);
     final length = rhythm.lengthInBeats;
     final results = session.rhythmResults;
     final dynamics = session.dynamicResults;
@@ -275,33 +302,85 @@ class _RhythmStaff extends ConsumerWidget {
         ? (beat.clamp(0.0, length - 0.001) / pageBeats).floor() * pageBeats
         : 0.0;
     final span = paged ? pageBeats : length;
-    final bars = [
-      for (var b = start + perBar; b < start + span && b < length; b += perBar)
-        (b - start) / span,
+    final shown = [
+      for (var i = 0; i < rhythm.hits.length; i++)
+        if (rhythm.hits[i].beat >= start && rhythm.hits[i].beat < start + span)
+          i,
     ];
+
+    final Widget notes;
+    if (notation == Notation.staff) {
+      notes = StaffView(
+        scale: ref.watch(currentScaleProvider),
+        barLines: [
+          for (
+            var b = start + perBar;
+            b < start + span && b < length;
+            b += perBar
+          )
+            (b - start) / span,
+        ],
+        playhead: running ? ((beat - start) / span).clamp(0.0, 1.0) : null,
+        notes: [
+          for (final i in shown)
+            StaffNote(
+              note: rhythm.hits[i].note,
+              x: (rhythm.hits[i].beat - start + 0.15) / span,
+              dynamic: rhythm.hits[i].dynamic,
+              hand: rhythm.hits[i].hand,
+              state: switch (liveResult(i)) {
+                true => StaffNoteState.correct,
+                false => StaffNoteState.wrong,
+                null => StaffNoteState.normal,
+              },
+            ),
+        ],
+      );
+    } else {
+      // Off-beats ("+") are only counted when the pattern has some; in 6/8
+      // and similar meters each eighth is a beat of its own.
+      final halves =
+          rhythm.beatUnit != 8 &&
+          shown.any((i) => rhythm.hits[i].beat % 1 != 0);
+      // Notes sit in the middle of their beat (or half beat), and the
+      // playhead passes them as they are due.
+      final offset = halves ? 0.25 : 0.5;
+      double xOf(double b) => (b - start + offset) / span;
+      notes = TabView(
+        playhead: running ? xOf(beat).clamp(0.0, 1.0) : null,
+        bars: [
+          for (var b = start; b < start + span && b < length; b += perBar)
+            TabMeasure(
+              number: (b / perBar).round() + 1,
+              start: xOf(b),
+              end: xOf(b + perBar),
+              counts: [
+                for (var i = 0; i < perBar; i++) ...[
+                  ('${i + 1}', xOf(b + i)),
+                  if (halves) ('+', xOf(b + i + 0.5)),
+                ],
+              ],
+            ),
+        ],
+        notes: [
+          for (final i in shown)
+            TabNote(
+              note: rhythm.hits[i].note,
+              x: xOf(rhythm.hits[i].beat),
+              dynamic: rhythm.hits[i].dynamic,
+              hand: rhythm.hits[i].hand,
+              state: switch (liveResult(i)) {
+                true => TabNoteState.correct,
+                false => TabNoteState.wrong,
+                null => TabNoteState.normal,
+              },
+            ),
+        ],
+      );
+    }
     return Column(
       children: [
-        StaffView(
-          scale: scale,
-          barLines: bars,
-          playhead: running ? ((beat - start) / span).clamp(0.0, 1.0) : null,
-          notes: [
-            for (var i = 0; i < rhythm.hits.length; i++)
-              if (rhythm.hits[i].beat >= start &&
-                  rhythm.hits[i].beat < start + span)
-                StaffNote(
-                  note: rhythm.hits[i].note,
-                  x: (rhythm.hits[i].beat - start + 0.15) / span,
-                  dynamic: rhythm.hits[i].dynamic,
-                  hand: rhythm.hits[i].hand,
-                  state: switch (liveResult(i)) {
-                    true => StaffNoteState.correct,
-                    false => StaffNoteState.wrong,
-                    null => StaffNoteState.normal,
-                  },
-                ),
-          ],
-        ),
+        notes,
         const SizedBox(height: 8),
         _BeatPulse(session: session, rhythm: rhythm),
       ],

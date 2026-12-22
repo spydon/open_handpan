@@ -78,7 +78,10 @@ the same change that implements (or removes) something.
 
 ## UI
 - [x] Top-down handpan diagram (CustomPainter) with target/upcoming/correct/wrong marks and tap input
-- [x] Staff notation (Bravura/SMuFL, treble clef 8vb, ledger lines, flats, accents, ghost brackets, taks, hands)
+- [x] Handpan tab notation (coloured field numbers, D = ding, T = tak, hands, accents, ghosts) used from the start
+- [x] Rhythm tab with bars, count line (1 + 2 + …), playhead and live hit colouring
+- [x] Field numbers on the handpan diagram, arrows for the order of the next notes
+- [x] Staff notation, only from sight-reading on (Bravura/SMuFL, treble clef 8vb, ledger lines, flats, accents, ghost brackets, taks, hands)
 - [x] Rhythm staff with playhead, bar lines and live hit colouring
 - [x] Result screen with animated stars
 - [x] Settings: instrument, example sounds, count-in clicks, tap input, detection sensitivity, mic latency, recalibrate, tuner, reset progress, licenses
@@ -151,7 +154,7 @@ the same change that implements (or removes) something.
 - [ ] XP and daily goal
 - [ ] Practice reminders (notifications)
 - [ ] Achievements
-- [ ] Note-name and number notation options on the diagram
+- [ ] Note-name notation option on the diagram
 - [ ] More languages
 - [ ] Backing tracks
 - [ ] Adaptive difficulty

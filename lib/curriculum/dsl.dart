@@ -116,7 +116,7 @@ double patternBeats(String pattern) =>
 PlaySequence seq(
   String pattern, {
   String? instruction,
-  Notation notation = Notation.both,
+  Notation notation = Notation.tab,
   bool hidden = false,
   int previewMs = 0,
 }) {
@@ -149,7 +149,7 @@ Rhythm rhythm(
   int windowMs = 120,
   bool scoreDynamics = false,
   String? instruction,
-  Notation notation = Notation.both,
+  Notation notation = Notation.tab,
 }) {
   final length = patternBeats(pattern);
   return Rhythm(
@@ -173,7 +173,7 @@ List<FindNote> findNotes(
   List<int> pool, {
   required int count,
   required int seed,
-  Notation notation = Notation.both,
+  Notation notation = Notation.tab,
 }) {
   final random = math.Random(seed);
   final result = <FindNote>[];
