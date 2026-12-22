@@ -60,7 +60,7 @@
   "calibrationTitle": "Set up your handpan",
   "calibrationIntro": "Open Handpan listens to your handpan through the microphone. Let's learn how yours sounds. Place the phone about an arm's length from the instrument.",
   "calibrationQuiet": "Stay quiet for a moment…",
-  "calibrationStrike": "Strike this note once, with a normal stroke",
+  "calibrationStrike": "Strike this note three times, one at a time, with a normal stroke",
   "calibrationHeard": "Got it",
   "calibrationRetry": "That didn't sound like this note. Try again.",
   "calibrationTak": "Now tap the shell (not a note) three times",

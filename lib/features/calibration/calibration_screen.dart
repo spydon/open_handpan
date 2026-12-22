@@ -93,6 +93,29 @@ class _CalibrationScreenState extends ConsumerState<CalibrationScreen> {
                       textAlign: TextAlign.center,
                     ),
                     Text('${c.noteIndex + 1} / ${scale.length}'),
+                    const SizedBox(height: 8),
+                    // One dot per strike of this note.
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (
+                          var i = 0;
+                          i < CalibrationController.strikesPerNote;
+                          i++
+                        )
+                          Container(
+                            margin: const EdgeInsets.all(4),
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i < c.strikes.length
+                                  ? AppColors.correct
+                                  : AppColors.sage.withValues(alpha: 0.3),
+                            ),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 16),
                     Expanded(
                       child: ConstrainedBox(

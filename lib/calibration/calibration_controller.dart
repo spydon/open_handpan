@@ -89,6 +89,24 @@ NoteCapture? analyseCapture(
   return null;
 }
 
+/// One capture from several strikes of the same note: the median tuning
+/// and the average template. Null if there are none.
+NoteCapture? combineStrikes(List<NoteCapture> strikes) {
+  if (strikes.isEmpty) return null;
+  double median(Iterable<double> values) {
+    final sorted = values.toList()..sort();
+    return sorted[sorted.length ~/ 2];
+  }
+
+  final templates = [for (final s in strikes) ?s.template];
+  return NoteCapture(
+    cents: median(strikes.map((s) => s.cents)),
+    template: templates.isEmpty ? null : averageFeatures(templates),
+    frequency: median(strikes.map((s) => s.frequency)),
+    multiple: strikes.first.multiple,
+  );
+}
+
 /// Averages and normalises feature vectors.
 Float64List averageFeatures(List<Float64List> features) {
   final out = Float64List(features.first.length);
@@ -114,6 +132,13 @@ class CalibrationController extends ChangeNotifier {
   bool retry = false;
   int? lastHeard;
   final List<NoteCapture?> captures = [];
+
+  /// Each note is struck this many times; averaging the strikes gives a
+  /// template with less of the room and of other notes in it.
+  static const strikesPerNote = 3;
+
+  /// Strikes of the current note so far.
+  final List<NoteCapture> strikes = [];
   final List<double> loudness = [];
   final List<Float64List> takFeatures = [];
   double noiseFloorDb = -60;
@@ -240,7 +265,7 @@ class CalibrationController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    captures.add(
+    strikes.add(
       NoteCapture(
         cents: candidate.capture.cents,
         template: template,
@@ -252,15 +277,23 @@ class CalibrationController extends ChangeNotifier {
     retry = false;
     lastHeard = noteIndex;
     notifyListeners();
-    // Let the note ring a little before the next one.
+    // Let the note ring a little before the next strike.
     _waiting = true;
     _timer = Timer(const Duration(milliseconds: 900), () {
       _waiting = false;
       lastHeard = null;
-      noteIndex++;
-      if (noteIndex >= scale.length) step = CalibrationStep.taks;
+      if (strikes.length >= strikesPerNote) _nextNote();
       notifyListeners();
     });
+  }
+
+  /// Combines the strikes of the current note and moves on to the next.
+  void _nextNote() {
+    captures.add(combineStrikes(strikes));
+    strikes.clear();
+    _candidate = null;
+    noteIndex++;
+    if (noteIndex >= scale.length) step = CalibrationStep.taks;
   }
 
   void _onAnalysis((OnsetAnalysis, int) event) {
@@ -294,13 +327,11 @@ class CalibrationController extends ChangeNotifier {
   }
 
   /// Skips the current note (e.g. it is not detected); uses defaults for it.
+  /// Strikes that were already heard are still used.
   void skipNote() {
-    if (step != CalibrationStep.notes) return;
-    captures.add(null);
-    _candidate = null;
-    noteIndex++;
+    if (step != CalibrationStep.notes || _waiting) return;
     retry = false;
-    if (noteIndex >= scale.length) step = CalibrationStep.taks;
+    _nextNote();
     notifyListeners();
   }
 

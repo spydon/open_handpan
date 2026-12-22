@@ -412,7 +412,7 @@ abstract class AppLocalizations {
   /// No description provided for @calibrationStrike.
   ///
   /// In en, this message translates to:
-  /// **'Strike this note once, with a normal stroke'**
+  /// **'Strike this note three times, one at a time, with a normal stroke'**
   String get calibrationStrike;
 
   /// No description provided for @calibrationHeard.

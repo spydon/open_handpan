@@ -195,7 +195,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calibrationQuiet => 'Stay quiet for a moment…';
 
   @override
-  String get calibrationStrike => 'Strike this note once, with a normal stroke';
+  String get calibrationStrike =>
+      'Strike this note three times, one at a time, with a normal stroke';
 
   @override
   String get calibrationHeard => 'Got it';
