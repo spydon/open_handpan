@@ -33,6 +33,7 @@ class HandpanDiagram extends StatelessWidget {
     this.onTap,
     this.showNames = false,
     this.sequence = const [],
+    this.sequenceKey,
     super.key,
   });
 
@@ -42,6 +43,10 @@ class HandpanDiagram extends StatelessWidget {
   /// Notes to play next, in order (scale indices; taks are skipped), joined
   /// by arrows that fade towards the later ones.
   final List<int> sequence;
+
+  /// The arrows are drawn one after another, quickly, whenever this changes
+  /// (e.g. at the start of each exercise), to show the way through.
+  final Object? sequenceKey;
 
   /// Called with the scale index of a tapped field (simulated input).
   final ValueChanged<int>? onTap;
@@ -73,18 +78,27 @@ class HandpanDiagram extends StatelessWidget {
               label: AppLocalizations.of(context).handpanDiagram,
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 250),
-                key: ValueKey('$marks $sequence'),
-                // A new painter per frame so the animation repaints.
-                builder: (context, t, _) => CustomPaint(
-                  size: size,
-                  painter: _HandpanPainter(
-                    scale: scale,
-                    marks: marks,
-                    sequence: sequence,
-                    showNames: showNames,
-                    textStyle: painter.textStyle,
-                    pulse: t,
+                // About a quarter of a second per arrow.
+                duration: Duration(
+                  milliseconds: 250 * math.max(1, sequence.length - 1),
+                ),
+                key: ValueKey(('reveal', sequenceKey)),
+                builder: (context, reveal, _) => TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 250),
+                  key: ValueKey('$marks $sequence'),
+                  // A new painter per frame so the animation repaints.
+                  builder: (context, t, _) => CustomPaint(
+                    size: size,
+                    painter: _HandpanPainter(
+                      scale: scale,
+                      marks: marks,
+                      sequence: sequence,
+                      showNames: showNames,
+                      textStyle: painter.textStyle,
+                      pulse: t,
+                      reveal: reveal,
+                    ),
                   ),
                 ),
               ),
@@ -124,6 +138,7 @@ class _HandpanPainter extends CustomPainter {
     required this.textStyle,
     this.sequence = const [],
     this.pulse = 1,
+    this.reveal = 1,
   });
 
   final HandpanScale scale;
@@ -134,6 +149,9 @@ class _HandpanPainter extends CustomPainter {
 
   /// Progress of the mark animation, 0..1.
   final double pulse;
+
+  /// How much of the [sequence] arrows is drawn, 0..1.
+  final double reveal;
 
   List<_Field> _fields(Size size) {
     final center = size.center(Offset.zero);
@@ -301,75 +319,107 @@ class _HandpanPainter extends CustomPainter {
     );
   }
 
-  /// Opacity of the [step]th note of the sequence: later ones fade.
-  double _stepAlpha(int step) => math.max(0.35, 1 - step * 0.2);
+  /// Opacity of the [step]th arrow of the sequence: later ones fade.
+  double _stepAlpha(int step) => math.max(0.4, 1 - step * 0.2);
 
   void _paintSequence(Canvas canvas, Size size) {
     final notes = [
       for (final n in sequence)
         if (n >= 0 && n < scale.length) n,
     ];
-    if (notes.isEmpty) return;
+    if (notes.length < 2) return;
     final fields = _fields(size);
     final r = size.shortestSide / 2;
 
-    // Arrows from each note to the next.
-    for (var i = 0; i + 1 < notes.length; i++) {
+    // Arrows from each note to the next, drawn one after another while
+    // [reveal] runs from 0 to 1.
+    final arrows = notes.length - 1;
+    final shown = reveal * arrows;
+    // Later arrows first, so the next one to play is on top.
+    for (var i = arrows - 1; i >= 0; i--) {
+      final progress = (shown - i).clamp(0.0, 1.0);
+      if (progress == 0) continue;
       final from = fields[notes[i]], to = fields[notes[i + 1]];
       if (from == to) continue;
-      _paintArrow(
-        canvas,
-        from,
-        to,
-        r,
-        AppColors.target.withValues(alpha: 0.9 * _stepAlpha(i + 1)),
-      );
+      _paintArrow(canvas, from, to, r, _stepAlpha(i), progress);
     }
   }
 
-  void _paintArrow(Canvas canvas, _Field from, _Field to, double r, Color c) {
+  void _paintArrow(
+    Canvas canvas,
+    _Field from,
+    _Field to,
+    double r,
+    double alpha,
+    double progress,
+  ) {
     final delta = to.center - from.center;
     final distance = delta.distance;
     final direction = delta / distance;
-    // Start and end at the edge of the badges, so they stay readable.
+    // Start and end at the edge of the number labels, so they stay
+    // readable.
     final gap = r * 0.1;
     if (distance < gap * 2.5) return;
     final start = from.center + direction * gap;
-    final end = to.center - direction * gap;
+    final end = to.center - direction * (gap + r * 0.01);
     // Bend slightly, so arrows between the same fields in both directions
     // don't overlap.
     final normal = Offset(-direction.dy, direction.dx);
     final control = (start + end) / 2 + normal * distance * 0.12;
-    final paint = Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = r * 0.022
-      ..strokeCap = StrokeCap.round;
+    final curve = Path()
+      ..moveTo(start.dx, start.dy)
+      ..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy);
+    final metric = curve.computeMetrics().first;
+    final length = metric.length * progress;
+    final head = r * 0.085;
+    final tip = metric.getTangentForOffset(length)!;
+    // The line stops where the arrowhead starts, so the tip stays sharp.
+    final line = metric.extractPath(0, math.max(0, length - head * 0.6));
+    final color = AppColors.target.withValues(alpha: alpha);
+    final outline = AppColors.night.withValues(alpha: 0.55 * alpha);
+
+    // A dark outline keeps the arrow visible on the light and dark parts of
+    // the shell.
     canvas.drawPath(
-      Path()
-        ..moveTo(start.dx, start.dy)
-        ..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy),
-      paint,
+      line,
+      Paint()
+        ..color = outline
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.05
+        ..strokeCap = StrokeCap.round,
     );
-    // Arrowhead along the curve's direction at its end.
-    final tangent = end - control;
-    final t = tangent / tangent.distance;
-    final head = r * 0.055;
+    final t = tip.vector;
     final side = Offset(-t.dy, t.dx);
+    final p = tip.position;
+    final arrowhead = Path()
+      ..moveTo(p.dx, p.dy)
+      ..lineTo(
+        p.dx - t.dx * head + side.dx * head * 0.62,
+        p.dy - t.dy * head + side.dy * head * 0.62,
+      )
+      ..lineTo(p.dx - t.dx * head * 0.7, p.dy - t.dy * head * 0.7)
+      ..lineTo(
+        p.dx - t.dx * head - side.dx * head * 0.62,
+        p.dy - t.dy * head - side.dy * head * 0.62,
+      )
+      ..close();
     canvas.drawPath(
-      Path()
-        ..moveTo(end.dx, end.dy)
-        ..lineTo(
-          end.dx - t.dx * head + side.dx * head * 0.6,
-          end.dy - t.dy * head + side.dy * head * 0.6,
-        )
-        ..lineTo(
-          end.dx - t.dx * head - side.dx * head * 0.6,
-          end.dy - t.dy * head - side.dy * head * 0.6,
-        )
-        ..close(),
-      Paint()..color = c,
+      arrowhead,
+      Paint()
+        ..color = outline
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.025
+        ..strokeJoin = StrokeJoin.round,
     );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.03
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawPath(arrowhead, Paint()..color = color);
   }
 
   @override
@@ -378,6 +428,7 @@ class _HandpanPainter extends CustomPainter {
       !listEquals(old.sequence, sequence) ||
       !mapEquals(old.marks, marks) ||
       old.pulse != pulse ||
+      old.reveal != reveal ||
       old.showNames != showNames ||
       old.textStyle != textStyle;
 }

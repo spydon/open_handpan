@@ -45,6 +45,9 @@ class ExerciseView extends ConsumerWidget {
                 scale: scale,
                 marks: _marks(exercise),
                 sequence: _sequence(exercise),
+                // Replay the arrows for each exercise, and when a memory
+                // pattern is shown.
+                sequenceKey: (session.exerciseIndex, _notesHidden),
                 onTap: onTap,
               )
             : (onTap != null
