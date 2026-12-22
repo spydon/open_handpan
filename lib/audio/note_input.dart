@@ -49,6 +49,16 @@ class NoteEvent {
     return c != null &&
         matchesExpected(c, expected, previousExpected: previousExpected);
   }
+
+  /// How this event compares to [expected]; see [judgeClassification].
+  /// Tapped input is always sure.
+  Judgement judge(int expected, {int? previousExpected}) {
+    final c = classification;
+    if (c == null) {
+      return note == expected ? Judgement.correct : Judgement.wrong;
+    }
+    return judgeClassification(c, expected, previousExpected: previousExpected);
+  }
 }
 
 enum MicState { off, starting, listening, denied, error }
@@ -394,13 +404,15 @@ class NoteInput {
   }
 
   void _log(OnsetAnalysis a, Classification c, {required bool accepted}) {
-    final best = c.scores.take(scale.length).reduce((x, y) => x > y ? x : y);
+    final ranked = [for (var i = 0; i < scale.length; i++) i]
+      ..sort((x, y) => c.scores[y].compareTo(c.scores[x]));
+    String score(int i) => '$i:${c.scores[i].toStringAsFixed(2)}';
     debugPrint(
       'onset ${(a.sampleIndex / _sampleRate).toStringAsFixed(2)}s '
       'loud ${a.loudnessDb.toStringAsFixed(1)} dB '
       '(min ${_gate.minLoudnessDb.toStringAsFixed(1)}) '
       'decay ${a.decayDbPerSecond.toStringAsFixed(0)} dB/s '
-      'window ${a.windowLength} best ${best.toStringAsFixed(2)} '
+      'window ${a.windowLength} best ${score(ranked[0])} ${score(ranked[1])} '
       'tak ${c.scores.last.toStringAsFixed(2)} '
       '-> ${accepted ? c.note : 'gated'}',
     );

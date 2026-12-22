@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../audio/clock.dart';
+import '../../audio/note_classifier.dart' show Judgement;
 import '../../audio/note_input.dart';
 import '../../curriculum/models.dart';
 import '../../curriculum/scoring.dart';
@@ -64,6 +65,10 @@ class LessonSession extends ChangeNotifier {
   /// Last correct note (for a short flash).
   int? lastCorrect;
 
+  /// A note that was probably heard instead of the target, but not clearly
+  /// enough to count as a mistake: shown in yellow, the player tries again.
+  int? unsureNote;
+
   /// Rhythm: start of beat 0 on the app clock.
   int? rhythmStartUs;
   final List<TimedHit> rhythmPlayed = [];
@@ -119,6 +124,7 @@ class LessonSession extends ChangeNotifier {
       ..addAll(List.filled(orderedNotes.length, null));
     wrongNote = null;
     lastCorrect = null;
+    unsureNote = null;
     rhythmStartUs = null;
     rhythmPlayed.clear();
     rhythmResults = null;
@@ -266,9 +272,20 @@ class LessonSession extends ChangeNotifier {
       case Improvisation():
         if (phase != ExercisePhase.playing || event.note < 0) return;
         if (_inRefractory(event)) return;
+        final allowed = current.allowedNotes.contains(event.note);
+        // Only count a note outside the rules if it clearly is not one of
+        // the allowed notes; otherwise let the player go on.
+        if (!allowed &&
+            !current.allowedNotes.every(
+              (a) => event.judge(a) == Judgement.wrong,
+            )) {
+          _showUnsure(event.note);
+          return;
+        }
         _lastAcceptedUs = event.timeUs;
         improvised.add(event.note);
-        if (current.allowedNotes.contains(event.note)) {
+        unsureNote = null;
+        if (allowed) {
           lastCorrect = event.note;
           wrongNote = null;
         } else {
@@ -327,7 +344,16 @@ class LessonSession extends ChangeNotifier {
     if (_inRefractory(event)) return;
     final notes = orderedNotes;
     final previous = position > 0 ? notes[position - 1] : null;
-    if (event.matches(target, previousExpected: previous)) {
+    final judgement = event.judge(target, previousExpected: previous);
+    if (audioLogging) {
+      debugPrint('lesson: expected $target, heard ${event.note}: $judgement');
+    }
+    if (judgement == Judgement.unsure) {
+      _showUnsure(event.note);
+      return;
+    }
+    unsureNote = null;
+    if (judgement == Judgement.correct) {
       results[position] = !_currentMissed;
       if (target >= 0) {
         effects.recordNote(
@@ -349,6 +375,13 @@ class LessonSession extends ChangeNotifier {
       wrongNote = event.note;
       lastCorrect = null;
     }
+    notifyListeners();
+  }
+
+  void _showUnsure(int note) {
+    unsureNote = note;
+    wrongNote = null;
+    lastCorrect = null;
     notifyListeners();
   }
 

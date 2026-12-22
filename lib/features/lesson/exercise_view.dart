@@ -160,6 +160,9 @@ class ExerciseView extends ConsumerWidget {
     if (session.wrongNote case final wrong? when wrong >= 0) {
       marks[wrong] = FieldMark.wrong;
     }
+    if (session.unsureNote case final unsure? when unsure >= 0) {
+      marks[unsure] = FieldMark.unsure;
+    }
     return marks;
   }
 

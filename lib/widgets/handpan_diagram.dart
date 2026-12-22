@@ -16,6 +16,9 @@ enum FieldMark {
   correct,
   wrong,
 
+  /// Probably heard instead of the target, but not counted as a mistake.
+  unsure,
+
   /// The note that was just heard (neutral, e.g. tuner/calibration).
   heard,
 }
@@ -156,6 +159,7 @@ class _HandpanPainter extends CustomPainter {
     FieldMark.upcoming => AppColors.target.withValues(alpha: 0.35),
     FieldMark.correct => AppColors.correct,
     FieldMark.wrong => AppColors.wrong,
+    FieldMark.unsure => AppColors.unsure,
     FieldMark.heard => AppColors.gold,
     null => null,
   };

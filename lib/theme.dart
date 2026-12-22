@@ -12,6 +12,7 @@ abstract final class AppColors {
   static const gold = Color(0xFFD9A441);
   static const correct = Color(0xFF5FA37E);
   static const wrong = Color(0xFFC9736A);
+  static const unsure = Color(0xFFE3C35A);
   static const target = Color(0xFF6FB7C9);
   static const steel = Color(0xFF4A5560);
 }

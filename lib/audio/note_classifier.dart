@@ -118,3 +118,52 @@ bool matchesExpected(
   if (expected < 0 || previousExpected != expected) return false;
   return c.scores[expected] >= restrikeConfidence;
 }
+
+/// How a heard sound compares to the note the player was asked for.
+enum Judgement {
+  /// The expected note (or tak).
+  correct,
+
+  /// Clearly a different note: a mistake.
+  wrong,
+
+  /// Probably a different note, but not clearly enough to count it against
+  /// the player; they should just try again.
+  unsure,
+}
+
+/// Judges [c] against the [expected] note (or [tak]).
+///
+/// Nothing counts as a mistake unless the classifier is sure: the heard note
+/// must match its template with at least [sureConfidence], and the expected
+/// note must score at least [sureMargin] lower. Strikes on a phone microphone
+/// often match two neighbouring notes almost equally well, and punishing the
+/// player for the classifier's doubt is worse than letting them retry.
+Judgement judgeClassification(
+  Classification c,
+  int expected, {
+  int? previousExpected,
+  double sureConfidence = 0.8,
+  double sureMargin = 0.2,
+}) {
+  if (matchesExpected(c, expected, previousExpected: previousExpected)) {
+    return Judgement.correct;
+  }
+  final note = c.note;
+  if (note == null) return Judgement.unsure;
+  final noteCount = c.scores.length - 1;
+  if (note == tak) {
+    // A tak was heard but a note was expected: wrong only if nothing about
+    // the sound resembles that note.
+    return c.confidence >= sureConfidence &&
+            c.scores[expected] < c.confidence - 2 * sureMargin
+        ? Judgement.wrong
+        : Judgement.unsure;
+  }
+  if (c.confidence < sureConfidence) return Judgement.unsure;
+  // A tak was expected: any clear note is a mistake.
+  if (expected < 0 || expected >= noteCount) return Judgement.wrong;
+  return c.confidence - c.scores[expected] >= sureMargin
+      ? Judgement.wrong
+      : Judgement.unsure;
+}
