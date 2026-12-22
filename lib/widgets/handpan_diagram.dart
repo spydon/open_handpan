@@ -341,7 +341,7 @@ class _HandpanPainter extends CustomPainter {
       if (progress == 0) continue;
       final from = fields[notes[i]], to = fields[notes[i + 1]];
       if (from == to) continue;
-      _paintArrow(canvas, from, to, r, _stepAlpha(i), progress);
+      _paintArrow(canvas, from, to, fields, r, _stepAlpha(i), progress);
     }
   }
 
@@ -349,6 +349,7 @@ class _HandpanPainter extends CustomPainter {
     Canvas canvas,
     _Field from,
     _Field to,
+    List<_Field> fields,
     double r,
     double alpha,
     double progress,
@@ -363,9 +364,32 @@ class _HandpanPainter extends CustomPainter {
     final start = from.center + direction * gap;
     final end = to.center - direction * (gap + r * 0.01);
     // Bend slightly, so arrows between the same fields in both directions
-    // don't overlap.
+    // don't overlap, and further to go around fields in the way.
     final normal = Offset(-direction.dy, direction.dx);
-    final control = (start + end) / 2 + normal * distance * 0.12;
+    Offset controlFor(double bend) =>
+        (start + end) / 2 + normal * distance * bend;
+    bool clear(Offset control) {
+      for (final field in fields) {
+        if (field == from || field == to) continue;
+        for (var k = 1; k < 20; k++) {
+          final t = k / 20;
+          final point =
+              start * ((1 - t) * (1 - t)) +
+              control * (2 * (1 - t) * t) +
+              end * (t * t);
+          if ((point - field.center).distance < r * 0.13) return false;
+        }
+      }
+      return true;
+    }
+
+    final control = [
+      0.12,
+      0.3,
+      -0.3,
+      0.5,
+      -0.5,
+    ].map(controlFor).firstWhere(clear, orElse: () => controlFor(0.12));
     final curve = Path()
       ..moveTo(start.dx, start.dy)
       ..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy);
