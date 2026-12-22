@@ -1,0 +1,23 @@
+name: Set up Flutter
+description: >-
+  Installs Flutter (with the pub cache), restores the native build hook output
+  (flutter_soloud's C++ engine takes minutes to compile) and gets packages.
+inputs:
+  cache-name:
+    description: Separates the hook caches of jobs that build for different targets.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@v2
+      with:
+        flutter-version: 3.50.2
+        channel: stable
+        cache: true
+    - uses: actions/cache@v6
+      with:
+        path: .dart_tool/hooks_runner
+        key: hooks-${{ inputs.cache-name }}-${{ runner.os }}-flutter-3.50.2-${{ hashFiles('pubspec.lock') }}
+        restore-keys: hooks-${{ inputs.cache-name }}-${{ runner.os }}-flutter-3.50.2-
+    - run: flutter pub get
+      shell: bash
