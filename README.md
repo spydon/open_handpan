@@ -1,4 +1,8 @@
-# Open Handpan
+<p align="center">
+  <img src="assets/icon/logo.png" alt="Open Handpan logo" width="160">
+</p>
+
+<h1 align="center">Open Handpan</h1>
 
 A free and open source handpan practice app. Open Handpan is a calm,
 Duolingo-style course: you play your real instrument and the phone
