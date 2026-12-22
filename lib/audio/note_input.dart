@@ -9,6 +9,7 @@ import '../calibration/calibration_profile.dart';
 import '../instrument/handpan_scale.dart';
 import '../instrument/instrument_setup.dart';
 import '../settings.dart';
+import '../curriculum/models.dart' show tak;
 import 'clock.dart';
 import 'note_classifier.dart';
 import 'onset_analyzer.dart';
@@ -135,6 +136,19 @@ class NoteInput {
   /// -26 dB on a phone, while it is played at about -10 dB.
   static const faintMarginDb = 10.0;
 
+  /// Faint sounds must match a note at least this well to count at all.
+  /// Moving the phone gave ~0.5 for the ding; soft strikes score 0.9+.
+  static const faintMinScore = 0.75;
+
+  static bool isFaint(double loudnessDb, double minLoudnessDb) =>
+      loudnessDb < minLoudnessDb + faintMarginDb;
+
+  /// Whether a faint sound is more likely the phone or handpan being moved
+  /// than a soft strike: such thumps only vaguely resemble the low notes,
+  /// while soft strikes still match their note clearly.
+  static bool isHandlingNoise(Classification c) =>
+      c.note != tak && c.confidence < faintMinScore;
+
   double get _minLoudnessDb {
     final shift = (0.5 - _sensitivity) * 20; // ±10 dB
     final profile = _calibration;
@@ -200,15 +214,18 @@ class NoteInput {
   bool _disposed = false;
   int? _carry;
   int _holders = 0;
-  int _mutedUntilUs = 0;
+  int? _mutedUntilUs;
 
   /// Ignore input until [duration] from now (while the phone makes sound).
   void muteFor(Duration duration) {
     final until = nowUs() + duration.inMicroseconds;
-    if (until > _mutedUntilUs) _mutedUntilUs = until;
+    if (_mutedUntilUs == null || until > _mutedUntilUs!) _mutedUntilUs = until;
   }
 
-  bool get isMuted => nowUs() < _mutedUntilUs;
+  bool get isMuted => _isMutedAt(nowUs());
+
+  bool _isMutedAt(int timeUs) =>
+      _mutedUntilUs != null && timeUs < _mutedUntilUs!;
 
   /// Simulates a strike, e.g. from tapping the diagram.
   void simulate(int note, {double loudnessDb = -20}) {
@@ -367,7 +384,7 @@ class NoteInput {
     for (final analysis in analyses) {
       final timeUs =
           _streamStartUs! + (analysis.sampleIndex / _sampleRate * 1e6).round();
-      if (timeUs < _mutedUntilUs) continue;
+      if (_isMutedAt(timeUs)) continue;
       _analyses.add((analysis, timeUs));
       final accepted = _gate.accept(timeUs, analysis.loudnessDb);
       final classification = classifier.classify(analysis);
@@ -375,13 +392,15 @@ class NoteInput {
       if (!accepted) continue;
       final note = classification.note;
       if (note == null) continue;
+      final faint = isFaint(analysis.loudnessDb, _gate.minLoudnessDb);
+      if (faint && isHandlingNoise(classification)) continue;
       _events.add(
         NoteEvent(
           note: note,
           timeUs: timeUs,
           loudnessDb: analysis.loudnessDb,
           classification: classification,
-          faint: analysis.loudnessDb < _gate.minLoudnessDb + faintMarginDb,
+          faint: faint,
         ),
       );
     }
