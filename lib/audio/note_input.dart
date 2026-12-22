@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,15 +97,24 @@ class NoteInput {
     _classifier = _makeClassifier();
   }
 
-  /// Minimum strike loudness: well above the noise floor, and (when
-  /// calibrated) not far below a normal strike.
+  /// Minimum strike loudness: well above the noise floor and not far below
+  /// a normal strike.
+  ///
+  /// On a phone, typing, talking and other room sounds reach -50..-28 dB,
+  /// while strikes reach -25..-9 dB (soft..hard) and the ringing of a
+  /// strike makes extra onsets ~20 dB below it. So the bar is set relative
+  /// to the player's normal strike (from calibration, or a typical level).
   double get _minLoudnessDb {
     final shift = (0.5 - _sensitivity) * 20; // ±10 dB
     final profile = _calibration;
     final aboveNoise = (profile?.noiseFloorDb ?? -60) + 15;
-    final belowNormal = profile == null ? -120.0 : profile.normalLevelDb - 28;
+    final belowNormal = (profile?.normalLevelDb ?? typicalStrikeDb) - 18;
     return (aboveNoise > belowNormal ? aboveNoise : belowNormal) + shift;
   }
+
+  /// Loudness of a normal strike on a phone near the handpan, for players
+  /// who have not calibrated.
+  static const typicalStrikeDb = -12.0;
 
   /// Required similarity to a note template: 0.6 (strict) .. 0.4 (sensitive).
   double get _minConfidence => 0.6 - 0.2 * _sensitivity;
@@ -272,6 +282,7 @@ class NoteInput {
   }
 
   void _onData(Uint8List bytes) {
+    if (_logOnsets) _dump(bytes);
     // PCM 16 bit little endian; a chunk may end in the middle of a sample.
     var offset = 0;
     final count = (bytes.length + (_carry == null ? 0 : 1)) ~/ 2;
@@ -321,8 +332,10 @@ class NoteInput {
           _streamStartUs! + (analysis.sampleIndex / _sampleRate * 1e6).round();
       if (timeUs < _mutedUntilUs) continue;
       _analyses.add((analysis, timeUs));
-      if (!_gate.accept(timeUs, analysis.loudnessDb)) continue;
+      final accepted = _gate.accept(timeUs, analysis.loudnessDb);
       final classification = classifier.classify(analysis);
+      if (_logOnsets) _log(analysis, classification, accepted: accepted);
+      if (!accepted) continue;
       final note = classification.note;
       if (note == null) continue;
       _events.add(
@@ -334,6 +347,56 @@ class NoteInput {
         ),
       );
     }
+  }
+
+  /// Build with `--dart-define=AUDIO_LOG=true` to log every onset (see
+  /// `adb logcat -s flutter`), for tuning detection on a real device.
+  static const _logOnsets = bool.fromEnvironment('AUDIO_LOG');
+
+  RandomAccessFile? _dumpFile;
+  bool _dumpFailed = false;
+
+  /// Appends the raw microphone stream (PCM 16 bit, mono) to a file that
+  /// `adb pull` can reach.
+  void _dump(Uint8List bytes) {
+    if (_dumpFailed) return;
+    if (_dumpFile == null) {
+      for (final dir in [
+        '/storage/emulated/0/Download',
+        '/storage/emulated/0/Android/data/dev.spydon.open_handpan/files',
+        Directory.systemTemp.path,
+      ]) {
+        try {
+          final stamp = DateTime.now().millisecondsSinceEpoch;
+          final path =
+              '$dir/open_handpan_mic_${_sampleRate.round()}_$stamp.raw';
+          Directory(dir).createSync(recursive: true);
+          _dumpFile = File(path).openSync(mode: FileMode.append);
+          debugPrint('Recording the microphone to $path');
+          break;
+        } on Object catch (e) {
+          debugPrint('Cannot record to $dir: $e');
+        }
+      }
+      if (_dumpFile == null) {
+        _dumpFailed = true;
+        return;
+      }
+    }
+    _dumpFile!.writeFromSync(bytes);
+  }
+
+  void _log(OnsetAnalysis a, Classification c, {required bool accepted}) {
+    final best = c.scores.take(scale.length).reduce((x, y) => x > y ? x : y);
+    debugPrint(
+      'onset ${(a.sampleIndex / _sampleRate).toStringAsFixed(2)}s '
+      'loud ${a.loudnessDb.toStringAsFixed(1)} dB '
+      '(min ${_gate.minLoudnessDb.toStringAsFixed(1)}) '
+      'decay ${a.decayDbPerSecond.toStringAsFixed(0)} dB/s '
+      'window ${a.windowLength} best ${best.toStringAsFixed(2)} '
+      'tak ${c.scores.last.toStringAsFixed(2)} '
+      '-> ${accepted ? c.note : 'gated'}',
+    );
   }
 
   /// Starts analysis without a microphone (tests).
