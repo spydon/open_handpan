@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +38,7 @@ class ExerciseView extends ConsumerWidget {
             ? HandpanDiagram(
                 scale: scale,
                 marks: _marks(exercise),
+                sequence: _sequence(exercise),
                 onTap: onTap,
               )
             : (onTap != null
@@ -123,6 +126,19 @@ class ExerciseView extends ConsumerWidget {
       EarTraining() => true,
       _ => false,
     };
+  }
+
+  /// The next notes to play, numbered on the diagram. While a memory
+  /// pattern is shown, all of it; otherwise a few steps ahead.
+  List<int> _sequence(Exercise exercise) {
+    if (_notesHidden || session.phase == ExercisePhase.done) return const [];
+    final notes = session.orderedNotes;
+    if (notes.length < 2) return const [];
+    final memorising =
+        exercise is PlaySequence && session.phase == ExercisePhase.presenting;
+    final start = memorising ? 0 : session.position;
+    final end = memorising ? notes.length : math.min(start + 4, notes.length);
+    return notes.sublist(math.min(start, end), end);
   }
 
   Map<int, FieldMark> _marks(Exercise exercise) {

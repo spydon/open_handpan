@@ -31,11 +31,16 @@ class HandpanDiagram extends StatelessWidget {
     this.marks = const {},
     this.onTap,
     this.showNames = false,
+    this.sequence = const [],
     super.key,
   });
 
   final HandpanScale scale;
   final Map<int, FieldMark> marks;
+
+  /// Notes to play next, in order (scale indices; taks are skipped). Shown
+  /// as numbered badges on the fields, joined by arrows.
+  final List<int> sequence;
 
   /// Called with the scale index of a tapped field (simulated input).
   final ValueChanged<int>? onTap;
@@ -51,6 +56,7 @@ class HandpanDiagram extends StatelessWidget {
           final painter = _HandpanPainter(
             scale: scale,
             marks: marks,
+            sequence: sequence,
             showNames: showNames,
             textStyle: Theme.of(context).textTheme.labelSmall!,
           );
@@ -67,13 +73,14 @@ class HandpanDiagram extends StatelessWidget {
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
                 duration: const Duration(milliseconds: 250),
-                key: ValueKey(marks.toString()),
+                key: ValueKey('$marks $sequence'),
                 // A new painter per frame so the animation repaints.
                 builder: (context, t, _) => CustomPaint(
                   size: size,
                   painter: _HandpanPainter(
                     scale: scale,
                     marks: marks,
+                    sequence: sequence,
                     showNames: showNames,
                     textStyle: painter.textStyle,
                     pulse: t,
@@ -114,11 +121,13 @@ class _HandpanPainter extends CustomPainter {
     required this.marks,
     required this.showNames,
     required this.textStyle,
+    this.sequence = const [],
     this.pulse = 1,
   });
 
   final HandpanScale scale;
   final Map<int, FieldMark> marks;
+  final List<int> sequence;
   final bool showNames;
   final TextStyle textStyle;
 
@@ -256,6 +265,8 @@ class _HandpanPainter extends CustomPainter {
       }
     }
 
+    _paintSequence(canvas, size);
+
     // A small marker where the player sits.
     final player = center + Offset(0, r * 1.0);
     canvas.drawCircle(
@@ -265,9 +276,137 @@ class _HandpanPainter extends CustomPainter {
     );
   }
 
+  /// Opacity of the [step]th note of the sequence: later ones fade.
+  double _stepAlpha(int step) => math.max(0.35, 1 - step * 0.2);
+
+  void _paintSequence(Canvas canvas, Size size) {
+    final notes = [
+      for (final n in sequence)
+        if (n >= 0 && n < scale.length) n,
+    ];
+    if (notes.isEmpty) return;
+    final fields = _fields(size);
+    final r = size.shortestSide / 2;
+
+    // Arrows from each note to the next.
+    for (var i = 0; i + 1 < notes.length; i++) {
+      final from = fields[notes[i]], to = fields[notes[i + 1]];
+      if (from == to) continue;
+      _paintArrow(
+        canvas,
+        from,
+        to,
+        r,
+        AppColors.target.withValues(alpha: 0.9 * _stepAlpha(i + 1)),
+      );
+    }
+
+    // Badges with the step numbers; a field played more than once gets all
+    // of its numbers (e.g. "1·3").
+    final steps = <int, List<int>>{};
+    for (final (i, n) in notes.indexed) {
+      steps.putIfAbsent(n, () => []).add(i);
+    }
+    for (final MapEntry(key: note, value: indices) in steps.entries) {
+      final field = fields[note];
+      final first = indices.first;
+      final label = indices.map((i) => '${i + 1}').join('·');
+      final text = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: textStyle.copyWith(
+            color: first == 0 ? AppColors.night : Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: r * 0.09,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final height = r * 0.13;
+      final badge = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: field.center,
+          width: math.max(height, text.width + height * 0.5),
+          height: height,
+        ),
+        Radius.circular(height / 2),
+      );
+      final alpha = _stepAlpha(first);
+      canvas.drawRRect(
+        badge,
+        Paint()
+          ..color = (first == 0 ? Colors.white : AppColors.deepSea).withValues(
+            alpha: 0.95 * alpha,
+          ),
+      );
+      canvas.drawRRect(
+        badge,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = AppColors.target.withValues(alpha: alpha),
+      );
+      canvas.saveLayer(
+        badge.outerRect.inflate(2),
+        Paint()..color = Colors.white.withValues(alpha: alpha),
+      );
+      text.paint(
+        canvas,
+        field.center - Offset(text.width / 2, text.height / 2),
+      );
+      canvas.restore();
+    }
+  }
+
+  void _paintArrow(Canvas canvas, _Field from, _Field to, double r, Color c) {
+    final delta = to.center - from.center;
+    final distance = delta.distance;
+    final direction = delta / distance;
+    // Start and end at the edge of the badges, so they stay readable.
+    final gap = r * 0.1;
+    if (distance < gap * 2.5) return;
+    final start = from.center + direction * gap;
+    final end = to.center - direction * gap;
+    // Bend slightly, so arrows between the same fields in both directions
+    // don't overlap.
+    final normal = Offset(-direction.dy, direction.dx);
+    final control = (start + end) / 2 + normal * distance * 0.12;
+    final paint = Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.022
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(start.dx, start.dy)
+        ..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy),
+      paint,
+    );
+    // Arrowhead along the curve's direction at its end.
+    final tangent = end - control;
+    final t = tangent / tangent.distance;
+    final head = r * 0.055;
+    final side = Offset(-t.dy, t.dx);
+    canvas.drawPath(
+      Path()
+        ..moveTo(end.dx, end.dy)
+        ..lineTo(
+          end.dx - t.dx * head + side.dx * head * 0.6,
+          end.dy - t.dy * head + side.dy * head * 0.6,
+        )
+        ..lineTo(
+          end.dx - t.dx * head - side.dx * head * 0.6,
+          end.dy - t.dy * head - side.dy * head * 0.6,
+        )
+        ..close(),
+      Paint()..color = c,
+    );
+  }
+
   @override
   bool shouldRepaint(_HandpanPainter old) =>
       old.scale != scale ||
+      !listEquals(old.sequence, sequence) ||
       !mapEquals(old.marks, marks) ||
       old.pulse != pulse ||
       old.showNames != showNames ||
