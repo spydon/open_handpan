@@ -28,6 +28,7 @@ class NoteEvent {
     required this.timeUs,
     required this.loudnessDb,
     this.classification,
+    this.faint = false,
   });
 
   /// Scale index, or `tak` (-1).
@@ -39,6 +40,11 @@ class NoteEvent {
 
   /// Null for simulated (tapped) input.
   final Classification? classification;
+
+  /// Much quieter than a normal strike: more likely the handpan being
+  /// handled (picked up, put down, brushed) than played, so it is never
+  /// counted as a mistake.
+  final bool faint;
 
   bool get simulated => classification == null;
 
@@ -57,7 +63,12 @@ class NoteEvent {
     if (c == null) {
       return note == expected ? Judgement.correct : Judgement.wrong;
     }
-    return judgeClassification(c, expected, previousExpected: previousExpected);
+    final judgement = judgeClassification(
+      c,
+      expected,
+      previousExpected: previousExpected,
+    );
+    return faint && judgement == Judgement.wrong ? Judgement.unsure : judgement;
   }
 }
 
@@ -119,6 +130,11 @@ class NoteInput {
   /// while strikes reach -25..-9 dB (soft..hard) and the ringing of a
   /// strike makes extra onsets ~20 dB below it. So the bar is set relative
   /// to the player's normal strike (from calibration, or a typical level).
+  /// Sounds less than this far above the quietest accepted level are
+  /// [NoteEvent.faint]. Picking up a handpan makes the ding ring at about
+  /// -26 dB on a phone, while it is played at about -10 dB.
+  static const faintMarginDb = 10.0;
+
   double get _minLoudnessDb {
     final shift = (0.5 - _sensitivity) * 20; // ±10 dB
     final profile = _calibration;
@@ -365,6 +381,7 @@ class NoteInput {
           timeUs: timeUs,
           loudnessDb: analysis.loudnessDb,
           classification: classification,
+          faint: analysis.loudnessDb < _gate.minLoudnessDb + faintMarginDb,
         ),
       );
     }

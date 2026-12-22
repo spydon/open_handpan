@@ -20,12 +20,14 @@ Classification heard(
   return Classification(note: note, confidence: confidence, scores: scores);
 }
 
-NoteEvent event(Classification c, int timeUs) => NoteEvent(
-  note: c.note!,
-  timeUs: timeUs,
-  loudnessDb: -12,
-  classification: c,
-);
+NoteEvent event(Classification c, int timeUs, {bool faint = false}) =>
+    NoteEvent(
+      note: c.note!,
+      timeUs: timeUs,
+      loudnessDb: -12,
+      classification: c,
+      faint: faint,
+    );
 
 class _Effects implements SessionEffects {
   final missed = <(int, bool)>[];
@@ -62,6 +64,13 @@ void main() {
     test('a strong match that also resembles the target is unsure', () {
       final c = heard(4, 0.9, others: {3: 0.8});
       expect(judgeClassification(c, 3), Judgement.unsure);
+    });
+
+    test('a faint sound is never a mistake, but can be right', () {
+      final wrong = event(heard(0, 0.95), 0, faint: true);
+      expect(wrong.judge(7), Judgement.unsure);
+      final right = event(heard(7, 0.95), 0, faint: true);
+      expect(right.judge(7), Judgement.correct);
     });
 
     test('a clear note when a tak was expected is wrong', () {

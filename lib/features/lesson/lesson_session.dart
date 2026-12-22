@@ -346,7 +346,10 @@ class LessonSession extends ChangeNotifier {
     final previous = position > 0 ? notes[position - 1] : null;
     final judgement = event.judge(target, previousExpected: previous);
     if (audioLogging) {
-      debugPrint('lesson: expected $target, heard ${event.note}: $judgement');
+      debugPrint(
+        'lesson: expected $target, heard ${event.note}'
+        '${event.faint ? ' (faint)' : ''}: $judgement',
+      );
     }
     if (judgement == Judgement.unsure) {
       _showUnsure(event.note);
