@@ -178,6 +178,30 @@ void main() {
     expect(correct / total, greaterThanOrEqualTo(0.97));
   });
 
+  test('ignores clicks such as typing, even when they ring briefly', () {
+    final random = math.Random(4);
+    for (final (ping, decay) in [
+      (147.0, 0.01),
+      (220.0, 0.03),
+      (440.0, 0.02),
+      (294.0, 0.06),
+    ]) {
+      final out = render([], seconds: 2.5);
+      // Keys at a typing pace, some in quick succession.
+      for (final t in [0.3, 0.42, 0.7, 1.0, 1.08, 1.5, 1.9]) {
+        final offset = (t * sr).round();
+        for (var i = 0; i < 0.1 * sr; i++) {
+          final s = i / sr;
+          out[offset + i] +=
+              0.2 * (random.nextDouble() * 2 - 1) * math.exp(-s / 0.004) +
+              0.12 * math.sin(2 * math.pi * ping * s) * math.exp(-s / decay);
+        }
+      }
+      final notes = detect(out).map((r) => r.$1).where((n) => n != null);
+      expect(notes.where((n) => n! >= 0), isEmpty, reason: 'ping $ping Hz');
+    }
+  });
+
   test('ignores background noise', () {
     expect(detect(render([], seconds: 2)), isEmpty);
   });

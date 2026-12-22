@@ -31,6 +31,7 @@ class NoteClassifier {
     this.calibration,
     this.minConfidence = 0.45,
     this.minTakConfidence = 0.6,
+    this.maxNoteDecayDbPerSecond = 80,
   });
 
   final HandpanScale scale;
@@ -38,6 +39,10 @@ class NoteClassifier {
   final CalibrationProfile? calibration;
   final double minConfidence;
   final double minTakConfidence;
+
+  /// Sounds fading faster than this are not notes. Handpan notes fade by
+  /// up to ~30 dB/s right after the strike, typing clicks by 150 or more.
+  final double maxNoteDecayDbPerSecond;
 
   final Map<int, List<Float64List>> _templateCache = {};
   late final Float64List _takTemplate =
@@ -78,7 +83,10 @@ class NoteClassifier {
       if (scores[i] > scores[best]) best = i;
     }
     final takScore = scores.last;
-    if (scores[best] >= minConfidence) {
+    // Typing, knocks and other clicks can have a pitch, but unlike a struck
+    // note they stop ringing almost immediately.
+    final rings = analysis.decayDbPerSecond <= maxNoteDecayDbPerSecond;
+    if (rings && scores[best] >= minConfidence) {
       return Classification(
         note: best,
         confidence: scores[best],

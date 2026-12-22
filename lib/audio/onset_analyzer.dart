@@ -12,6 +12,7 @@ class OnsetAnalysis {
     required this.magnitudes,
     required this.windowLength,
     required this.loudnessDb,
+    required this.decayDbPerSecond,
   });
 
   /// Absolute sample index (since the stream started) of the onset.
@@ -30,6 +31,11 @@ class OnsetAnalysis {
 
   /// Loudness of the energy added by the strike, in dBFS.
   final double loudnessDb;
+
+  /// How fast the sound fades after the attack. Struck notes ring on and
+  /// fade by a few dB per second; clicks and knocks (typing, a tapped table)
+  /// fade by hundreds, even when they ring briefly at a pitch.
+  final double decayDbPerSecond;
 }
 
 class OnsetConfig {
@@ -295,6 +301,15 @@ class OnsetAnalyzer {
     final loudness = energyToDb(energy / 1.5);
     if (loudness < config.noiseFloorDb + config.gateMarginDb) return null;
 
+    // Compare the level just after the attack with the end of the window.
+    final block = (0.01 * sampleRate).round();
+    final early = start + block;
+    final late = start + window - block;
+    final decay = late > early
+        ? (rmsDb(_slice(early, block)) - rmsDb(_slice(late, block))) /
+              ((late - early) / sampleRate)
+        : 0.0;
+
     return OnsetAnalysis(
       sampleIndex: onset,
       feature: normalizeFeature(logSpectrum(added, window, sampleRate)),
@@ -304,6 +319,7 @@ class OnsetAnalyzer {
       magnitudes: added,
       windowLength: window,
       loudnessDb: loudness,
+      decayDbPerSecond: decay,
     );
   }
 }
