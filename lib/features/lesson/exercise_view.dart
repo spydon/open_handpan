@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../settings.dart';
 import '../../theme.dart';
 import '../../widgets/handpan_diagram.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/staff_view.dart';
 import '../../widgets/tab_view.dart';
 import 'lesson_session.dart';
@@ -60,13 +61,27 @@ class ExerciseView extends ConsumerWidget {
         final info = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              _instruction(l10n, exercise),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
+            // Instructions and buttons change with the phase (e.g. showing
+            // and then hiding a memory pattern).
+            FadeSlideSwitcher(
+              direction: AxisDirection.up,
+              distance: 0.3,
+              child: Text(
+                _instruction(l10n, exercise),
+                key: ValueKey(_instruction(l10n, exercise)),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
             const SizedBox(height: 8),
-            _Extras(session: session),
+            FadeSlideSwitcher(
+              direction: AxisDirection.up,
+              distance: 0.3,
+              child: KeyedSubtree(
+                key: ValueKey(session.phase),
+                child: _Extras(session: session),
+              ),
+            ),
             if (notation != null) ...[
               const SizedBox(height: 12),
               exercise is Rhythm

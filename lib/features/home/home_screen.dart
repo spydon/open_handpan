@@ -12,6 +12,7 @@ import '../../progress/progress.dart';
 import '../../progress/streak.dart';
 import '../../progress/unlock_rules.dart';
 import '../../theme.dart';
+import '../../widgets/motion.dart';
 import '../lesson/result_screen.dart';
 
 final unlockRulesProvider = Provider<UnlockRules>(
@@ -117,7 +118,7 @@ class _TopBar extends ConsumerWidget {
                       : AppColors.sage.withValues(alpha: 0.6),
                 ),
                 const SizedBox(width: 4),
-                Text('$streak', style: Theme.of(context).textTheme.titleMedium),
+                _RollingNumber(streak),
               ],
             ),
           ),
@@ -128,10 +129,7 @@ class _TopBar extends ConsumerWidget {
               children: [
                 const Icon(Icons.star_rounded, color: AppColors.gold),
                 const SizedBox(width: 4),
-                Text(
-                  '${progress.totalStars}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                _RollingNumber(progress.totalStars),
               ],
             ),
           ),
@@ -145,6 +143,24 @@ class _TopBar extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A number that rolls up to its new value.
+class _RollingNumber extends StatelessWidget {
+  const _RollingNumber(this.value);
+
+  final int value;
+
+  @override
+  Widget build(BuildContext context) => FadeSlideSwitcher(
+    direction: AxisDirection.up,
+    distance: 0.6,
+    child: Text(
+      '$value',
+      key: ValueKey(value),
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+  );
 }
 
 class _CalibrationBanner extends StatelessWidget {
@@ -362,7 +378,11 @@ class _LessonNode extends StatelessWidget {
               onTap: () => _showDetails(context),
               child: _Pulse(
                 active: isNext,
-                child: Container(
+                // Unlocking or completing a lesson changes it smoothly when
+                // coming back home.
+                child: AnimatedContainer(
+                  duration: Motion.of(context, Motion.long),
+                  curve: Motion.enter,
                   width: size,
                   height: size,
                   decoration: BoxDecoration(
@@ -380,12 +400,23 @@ class _LessonNode extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: Icon(
-                    _icon,
-                    color: locked && !canTestOut
-                        ? Colors.white70
-                        : Colors.white,
-                    size: size * 0.45,
+                  child: AnimatedSwitcher(
+                    duration: Motion.of(context, Motion.medium),
+                    transitionBuilder: (child, animation) => ScaleTransition(
+                      scale: CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.easeOutBack,
+                      ),
+                      child: FadeTransition(opacity: animation, child: child),
+                    ),
+                    child: Icon(
+                      _icon,
+                      key: ValueKey(_icon),
+                      color: locked && !canTestOut
+                          ? Colors.white70
+                          : Colors.white,
+                      size: size * 0.45,
+                    ),
                   ),
                 ),
               ),

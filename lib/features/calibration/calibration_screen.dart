@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme.dart';
 import '../../widgets/handpan_diagram.dart';
 import '../../widgets/mic_status.dart';
+import '../../widgets/motion.dart';
 
 class CalibrationScreen extends ConsumerStatefulWidget {
   const CalibrationScreen({super.key});
@@ -83,16 +84,29 @@ class _CalibrationScreenState extends ConsumerState<CalibrationScreen> {
                 ),
                 CalibrationStep.notes => Column(
                   children: [
-                    Text(
-                      c.lastHeard != null
-                          ? l10n.calibrationHeard
-                          : c.retry
-                          ? l10n.calibrationRetry
-                          : l10n.calibrationStrike,
-                      style: text.titleLarge,
-                      textAlign: TextAlign.center,
+                    FadeSlideSwitcher(
+                      direction: AxisDirection.up,
+                      distance: 0.3,
+                      duration: Motion.short,
+                      child: Text(
+                        c.lastHeard != null
+                            ? l10n.calibrationHeard
+                            : c.retry
+                            ? l10n.calibrationRetry
+                            : l10n.calibrationStrike,
+                        key: ValueKey((c.lastHeard, c.retry)),
+                        style: text.titleLarge,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                    Text('${c.noteIndex + 1} / ${scale.length}'),
+                    FadeSlideSwitcher(
+                      direction: AxisDirection.up,
+                      distance: 0.5,
+                      child: Text(
+                        '${c.noteIndex + 1} / ${scale.length}',
+                        key: ValueKey(c.noteIndex),
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     // One dot per strike of this note.
                     Row(
@@ -103,15 +117,19 @@ class _CalibrationScreenState extends ConsumerState<CalibrationScreen> {
                           i < CalibrationController.strikesPerNote;
                           i++
                         )
-                          Container(
-                            margin: const EdgeInsets.all(4),
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: i < c.strikes.length
-                                  ? AppColors.correct
-                                  : AppColors.sage.withValues(alpha: 0.3),
+                          Pop(
+                            trigger: (c.noteIndex, i < c.strikes.length),
+                            child: AnimatedContainer(
+                              duration: Motion.of(context, Motion.short),
+                              margin: const EdgeInsets.all(4),
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i < c.strikes.length
+                                    ? AppColors.correct
+                                    : AppColors.sage.withValues(alpha: 0.3),
+                              ),
                             ),
                           ),
                       ],
@@ -148,17 +166,27 @@ class _CalibrationScreenState extends ConsumerState<CalibrationScreen> {
                       style: text.titleLarge,
                       textAlign: TextAlign.center,
                     ),
-                    Text(l10n.calibrationTakCount(c.takFeatures.length)),
+                    FadeSlideSwitcher(
+                      direction: AxisDirection.up,
+                      distance: 0.5,
+                      child: Text(
+                        l10n.calibrationTakCount(c.takFeatures.length),
+                        key: ValueKey(c.takFeatures.length),
+                      ),
+                    ),
                     TextButton(onPressed: c.skipTaks, child: Text(l10n.skip)),
                   ],
                 ),
                 CalibrationStep.done => Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.check_circle,
-                      color: AppColors.correct,
-                      size: 64,
+                    const Pop(
+                      trigger: CalibrationStep.done,
+                      child: Icon(
+                        Icons.check_circle,
+                        color: AppColors.correct,
+                        size: 64,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(l10n.calibrationDone, style: text.headlineSmall),
@@ -189,7 +217,15 @@ class _CalibrationScreenState extends ConsumerState<CalibrationScreen> {
                     if (c.step != CalibrationStep.intro &&
                         c.step != CalibrationStep.done)
                       MicStatusBanner(input: input),
-                    Expanded(child: Center(child: body)),
+                    Expanded(
+                      child: FadeSlideSwitcher(
+                        alignment: Alignment.center,
+                        child: KeyedSubtree(
+                          key: ValueKey(c.step),
+                          child: Center(child: body),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               );

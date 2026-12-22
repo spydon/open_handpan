@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../curriculum/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme.dart';
+import '../../widgets/motion.dart';
 
 class LessonResult {
   const LessonResult({
@@ -24,6 +25,9 @@ class ResultScreen extends StatelessWidget {
 
   final LessonResult result;
 
+  /// The stars pop in first; the details follow.
+  static const _afterStars = Duration(milliseconds: 700);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -38,34 +42,50 @@ class ResultScreen extends StatelessWidget {
             child: Column(
               children: [
                 const Spacer(),
-                Text(
-                  failed ? l10n.lessonFailed : l10n.lessonComplete,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                  textAlign: TextAlign.center,
+                Entrance(
+                  child: Text(
+                    failed ? l10n.lessonFailed : l10n.lessonComplete,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  result.lesson.title,
-                  style: Theme.of(context).textTheme.titleMedium,
+                Entrance(
+                  delay: const Duration(milliseconds: 100),
+                  child: Text(
+                    result.lesson.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
                 const SizedBox(height: 32),
                 if (stars != null)
                   StarRow(stars: stars, size: 64, animate: true),
                 const SizedBox(height: 24),
-                Text(
-                  l10n.accuracy(percent),
-                  style: Theme.of(context).textTheme.titleLarge,
+                Entrance(
+                  delay: _afterStars,
+                  child: TweenAnimationBuilder<int>(
+                    tween: IntTween(begin: 0, end: percent),
+                    duration: Motion.of(context, const Duration(seconds: 1)),
+                    curve: Motion.enter,
+                    builder: (context, value, _) => Text(
+                      l10n.accuracy(value),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  failed
-                      ? l10n.lessonFailedBody
-                      : stars == 3
-                      ? l10n.perfectRun
-                      : stars == null
-                      ? ''
-                      : l10n.threeStarHint,
-                  textAlign: TextAlign.center,
+                Entrance(
+                  delay: _afterStars + const Duration(milliseconds: 150),
+                  child: Text(
+                    failed
+                        ? l10n.lessonFailedBody
+                        : stars == 3
+                        ? l10n.perfectRun
+                        : stars == null
+                        ? ''
+                        : l10n.threeStarHint,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
                 const Spacer(),
                 if (failed)
@@ -81,11 +101,14 @@ class ResultScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => context.go('/'),
-                    child: Text(l10n.continueButton),
+                Entrance(
+                  delay: _afterStars + const Duration(milliseconds: 300),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => context.go('/'),
+                      child: Text(l10n.continueButton),
+                    ),
                   ),
                 ),
               ],

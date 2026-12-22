@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/motion.dart';
+
 /// Calm, meditative palette: sand, sage and deep teal, with warm gold for
 /// stars.
 abstract final class AppColors {
@@ -26,6 +28,12 @@ ThemeData buildTheme(Brightness brightness) {
   final buttonText = ThemeData(brightness: brightness).textTheme.labelLarge
       ?.copyWith(fontSize: 16, fontWeight: FontWeight.w600);
   return ThemeData(
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform: const CalmPageTransitionsBuilder(),
+      },
+    ),
     colorScheme: scheme,
     brightness: brightness,
     scaffoldBackgroundColor: Colors.transparent,

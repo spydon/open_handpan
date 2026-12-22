@@ -12,6 +12,7 @@ import '../../progress/progress.dart';
 import '../../settings.dart';
 import '../../theme.dart';
 import '../../widgets/mic_status.dart';
+import '../../widgets/motion.dart';
 import 'exercise_view.dart';
 import 'lesson_session.dart';
 import 'result_screen.dart';
@@ -191,8 +192,10 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                     _Header(progress: _session.progress, onClose: _confirmQuit),
                     MicStatusBanner(input: _input),
                     Expanded(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
+                      // Each exercise comes in from the right, like turning a
+                      // page.
+                      child: FadeSlideSwitcher(
+                        duration: Motion.long,
                         child: ExerciseView(
                           key: ValueKey(_session.exerciseIndex),
                           session: _session,
@@ -260,56 +263,68 @@ class _Footer extends StatelessWidget {
     final perfect = session.exerciseCorrect == exercise.promptCount;
     final color = perfect ? AppColors.correct : AppColors.gold;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
+      duration: Motion.of(context, Motion.medium),
+      curve: Motion.enter,
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       decoration: BoxDecoration(
         color: done ? color.withValues(alpha: 0.18) : Colors.transparent,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: done
-          ? Row(
-              children: [
-                Icon(
-                  perfect ? Icons.check_circle : Icons.self_improvement,
-                  color: color,
-                  size: 32,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        perfect ? l10n.correct : l10n.almost,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: color,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                      Text(
-                        l10n.exerciseResult(
-                          session.exerciseCorrect,
-                          exercise.promptCount,
-                        ),
-                      ),
-                    ],
+      // The result slides up into the footer.
+      child: FadeSlideSwitcher(
+        direction: AxisDirection.up,
+        distance: 0.5,
+        alignment: Alignment.bottomCenter,
+        child: done
+            ? Row(
+                key: const ValueKey('done'),
+                children: [
+                  Pop(
+                    trigger: session.exerciseIndex,
+                    child: Icon(
+                      perfect ? Icons.check_circle : Icons.self_improvement,
+                      color: color,
+                      size: 32,
+                    ),
                   ),
-                ),
-                FilledButton(
-                  onPressed: session.next,
-                  child: Text(l10n.continueButton),
-                ),
-              ],
-            )
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(onPressed: session.skip, child: Text(l10n.skip)),
-              ],
-            ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          perfect ? l10n.correct : l10n.almost,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        Text(
+                          l10n.exerciseResult(
+                            session.exerciseCorrect,
+                            exercise.promptCount,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: session.next,
+                    child: Text(l10n.continueButton),
+                  ),
+                ],
+              )
+            : Row(
+                key: const ValueKey('playing'),
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(onPressed: session.skip, child: Text(l10n.skip)),
+                ],
+              ),
+      ),
     );
   }
 }

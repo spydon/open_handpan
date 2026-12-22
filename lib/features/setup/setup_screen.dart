@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../progress/progress.dart';
 import '../../theme.dart';
 import '../../widgets/handpan_diagram.dart';
+import '../../widgets/motion.dart';
 
 /// Lets the player choose the number of notes and the orientation of their
 /// D Kurd. Shown on first launch (followed by calibration) and from settings.
@@ -159,14 +160,21 @@ class _OrientationCard extends StatelessWidget {
       selected: selected,
       button: true,
       label: label,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: selected ? AppColors.teal : scheme.outlineVariant,
-            width: selected ? 3 : 1,
+      // The outline grows into the selected one.
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: selected ? 1 : 0),
+        duration: Motion.of(context, Motion.medium),
+        curve: Motion.enter,
+        builder: (context, t, child) => Card(
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: Color.lerp(scheme.outlineVariant, AppColors.teal, t)!,
+              width: 1 + 2 * t,
+            ),
           ),
+          child: child,
         ),
         child: InkWell(
           onTap: onTap,
