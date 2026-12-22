@@ -3,7 +3,7 @@ description: "A free and open source, Duolingo-style handpan practice app that l
 publish_to: 'none'
 repository: https://github.com/spydon/open_handpan
 # Bumped by `melos version`; release builds take the version from the tag.
-version: 0.1.0
+version: 0.1.1
 
 environment:
   sdk: ^3.14.2
