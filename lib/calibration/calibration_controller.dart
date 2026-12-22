@@ -8,16 +8,24 @@ import '../audio/note_input.dart';
 import '../audio/onset_analyzer.dart';
 import '../instrument/handpan_scale.dart';
 import 'calibration_profile.dart';
+import 'ring_check.dart';
 
 enum CalibrationStep { intro, quiet, notes, taks, done }
 
 /// Result of checking one strike against the expected note.
 class NoteCapture {
-  const NoteCapture({required this.cents, required this.template});
+  const NoteCapture({
+    required this.cents,
+    required this.template,
+    this.frequency = 0,
+  });
 
   /// Deviation from equal temperament (A4 = 440 Hz).
   final double cents;
   final Float64List? template;
+
+  /// The frequency of the peak that matched (fundamental or octave).
+  final double frequency;
 }
 
 /// Checks a strike for [note]: the fundamental (or, for notes with a weak
@@ -52,6 +60,7 @@ NoteCapture? analyseCapture(
     return NoteCapture(
       cents: cents,
       template: n == templateWindow ? analysis.feature : null,
+      frequency: peak,
     );
   }
   return null;
@@ -88,6 +97,16 @@ class CalibrationController extends ChangeNotifier {
   CalibrationProfile? result;
 
   StreamSubscription<(OnsetAnalysis, int)>? _subscription;
+  StreamSubscription<(int, Float64List)>? _samplesSubscription;
+
+  /// The last few seconds of microphone input; `_recent[0]` is sample
+  /// `_recentStart`.
+  Float64List _recent = Float64List(0);
+  int _recentStart = 0;
+
+  /// A strike that sounds like the expected note, waiting for enough audio
+  /// to check that it rings like one.
+  ({OnsetAnalysis analysis, NoteCapture capture})? _candidate;
   Timer? _timer;
   bool _waiting = false;
   bool _started = false;
@@ -122,7 +141,72 @@ class CalibrationController extends ChangeNotifier {
         notifyListeners();
         _subscription?.cancel();
         _subscription = input.analyses.listen(_onAnalysis);
+        _samplesSubscription = input.sampleChunks.listen(_onSamples);
       }
+    });
+  }
+
+  void _onSamples((int, Float64List) chunk) {
+    final (start, samples) = chunk;
+    final end = _recentStart + _recent.length;
+    if (start != end) {
+      // The stream restarted (or this is the first chunk).
+      _recent = Float64List(0);
+      _recentStart = start;
+      _candidate = null;
+    }
+    final keep = (3 * input.sampleRate).round();
+    final total = _recent.length + samples.length;
+    final drop = math.max(0, total - keep);
+    final next = Float64List(total - drop);
+    if (drop < _recent.length) {
+      next.setRange(0, _recent.length - drop, _recent, drop);
+    }
+    next.setRange(next.length - samples.length, next.length, samples);
+    _recent = next;
+    _recentStart += drop;
+    _checkCandidate();
+  }
+
+  /// Accepts the candidate strike once it has rung long enough to tell it
+  /// from typing, talking or a knock.
+  void _checkCandidate() {
+    final candidate = _candidate;
+    if (candidate == null || step != CalibrationStep.notes) return;
+    final from = candidate.analysis.sampleIndex - _recentStart;
+    final length = ringCheckLength(input.sampleRate);
+    if (from < 0) {
+      _candidate = null;
+      return;
+    }
+    if (from + length > _recent.length) return;
+    _candidate = null;
+    final check = checkRinging(
+      Float64List.sublistView(_recent, from, from + length),
+      candidate.capture.frequency,
+      input.sampleRate,
+    );
+    if (audioLogging) {
+      debugPrint('calibration ${scale[noteIndex].name}: $check');
+    }
+    if (!check.rings) {
+      retry = true;
+      notifyListeners();
+      return;
+    }
+    captures.add(candidate.capture);
+    loudness.add(candidate.analysis.loudnessDb);
+    retry = false;
+    lastHeard = noteIndex;
+    notifyListeners();
+    // Let the note ring a little before the next one.
+    _waiting = true;
+    _timer = Timer(const Duration(milliseconds: 900), () {
+      _waiting = false;
+      lastHeard = null;
+      noteIndex++;
+      if (noteIndex >= scale.length) step = CalibrationStep.taks;
+      notifyListeners();
     });
   }
 
@@ -132,6 +216,7 @@ class CalibrationController extends ChangeNotifier {
     if (analysis.loudnessDb < noiseFloorDb + 12) return;
     switch (step) {
       case CalibrationStep.notes:
+        if (_candidate != null) return;
         final note = scale[noteIndex];
         final capture = analyseCapture(analysis, note, input.sampleRate);
         if (capture == null) {
@@ -139,21 +224,14 @@ class CalibrationController extends ChangeNotifier {
           notifyListeners();
           return;
         }
-        captures.add(capture);
-        loudness.add(analysis.loudnessDb);
-        retry = false;
-        lastHeard = noteIndex;
-        notifyListeners();
-        // Let the note ring a little before the next one.
-        _waiting = true;
-        _timer = Timer(const Duration(milliseconds: 900), () {
-          _waiting = false;
-          lastHeard = null;
-          noteIndex++;
-          if (noteIndex >= scale.length) step = CalibrationStep.taks;
-          notifyListeners();
-        });
+        _candidate = (analysis: analysis, capture: capture);
+        _checkCandidate();
       case CalibrationStep.taks:
+        // Taps on the shell are short, so only their loudness tells them
+        // from typing: they should be about as loud as the notes.
+        final notes = [...loudness]..sort();
+        final normal = notes.isEmpty ? -12.0 : notes[notes.length ~/ 2];
+        if (analysis.loudnessDb < normal - 20) return;
         takFeatures.add(analysis.transientFeature);
         notifyListeners();
         if (takFeatures.length >= 3) _finish();
@@ -166,6 +244,7 @@ class CalibrationController extends ChangeNotifier {
   void skipNote() {
     if (step != CalibrationStep.notes) return;
     captures.add(null);
+    _candidate = null;
     noteIndex++;
     retry = false;
     if (noteIndex >= scale.length) step = CalibrationStep.taks;
@@ -197,6 +276,8 @@ class CalibrationController extends ChangeNotifier {
     _timer?.cancel();
     _subscription?.cancel();
     _subscription = null;
+    _samplesSubscription?.cancel();
+    _samplesSubscription = null;
     _releaseInput();
     notifyListeners();
   }
@@ -212,6 +293,7 @@ class CalibrationController extends ChangeNotifier {
     _disposed = true;
     _timer?.cancel();
     _subscription?.cancel();
+    _samplesSubscription?.cancel();
     _releaseInput();
     if (_started) input.calibration = restoreTo ?? _previous;
     super.dispose();

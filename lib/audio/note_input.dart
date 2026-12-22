@@ -16,6 +16,11 @@ import 'strike_gate.dart';
 
 export '../instrument/instrument_setup.dart' show currentScaleProvider;
 
+/// Build with `--dart-define=AUDIO_LOG=true` to log every onset (see
+/// `adb logcat -s flutter`) and record the microphone to the phone's
+/// Download folder, for tuning detection on a real device.
+const audioLogging = bool.fromEnvironment('AUDIO_LOG');
+
 /// A note (or tak) the player played.
 class NoteEvent {
   const NoteEvent({
@@ -139,6 +144,7 @@ class NoteInput {
 
   final _events = StreamController<NoteEvent>.broadcast();
   final _analyses = StreamController<(OnsetAnalysis, int)>.broadcast();
+  final _sampleChunks = StreamController<(int, Float64List)>.broadcast();
   final state = ValueNotifier(MicState.off);
 
   /// Latest input level in dBFS.
@@ -151,6 +157,10 @@ class NoteInput {
 
   /// Raw analyses with their timestamps, used by calibration.
   Stream<(OnsetAnalysis, int)> get analyses => _analyses.stream;
+
+  /// Raw samples with the index of their first sample (the same count as
+  /// [OnsetAnalysis.sampleIndex]; it restarts at 0 with the stream).
+  Stream<(int, Float64List)> get sampleChunks => _sampleChunks.stream;
 
   AudioRecorder? _recorder;
   StreamSubscription<Uint8List>? _subscription;
@@ -282,7 +292,7 @@ class NoteInput {
   }
 
   void _onData(Uint8List bytes) {
-    if (_logOnsets) _dump(bytes);
+    if (audioLogging) _dump(bytes);
     // PCM 16 bit little endian; a chunk may end in the middle of a sample.
     var offset = 0;
     final count = (bytes.length + (_carry == null ? 0 : 1)) ~/ 2;
@@ -307,6 +317,7 @@ class NoteInput {
     final analyzer = _analyzer;
     final classifier = _classifier;
     if (analyzer == null || classifier == null) return;
+    if (_sampleChunks.hasListener) _sampleChunks.add((_samples, samples));
     _samples += samples.length;
     // The smallest observed (arrival time - stream position) is the best
     // estimate of when the stream started on the app clock.
@@ -334,7 +345,7 @@ class NoteInput {
       _analyses.add((analysis, timeUs));
       final accepted = _gate.accept(timeUs, analysis.loudnessDb);
       final classification = classifier.classify(analysis);
-      if (_logOnsets) _log(analysis, classification, accepted: accepted);
+      if (audioLogging) _log(analysis, classification, accepted: accepted);
       if (!accepted) continue;
       final note = classification.note;
       if (note == null) continue;
@@ -348,10 +359,6 @@ class NoteInput {
       );
     }
   }
-
-  /// Build with `--dart-define=AUDIO_LOG=true` to log every onset (see
-  /// `adb logcat -s flutter`), for tuning detection on a real device.
-  static const _logOnsets = bool.fromEnvironment('AUDIO_LOG');
 
   RandomAccessFile? _dumpFile;
   bool _dumpFailed = false;
@@ -412,5 +419,6 @@ class NoteInput {
     _recorder?.dispose();
     _events.close();
     _analyses.close();
+    _sampleChunks.close();
   }
 }
