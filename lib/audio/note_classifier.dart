@@ -64,7 +64,7 @@ class NoteClassifier {
             : null;
         return [
           for (var i = 0; i < scale.length; i++)
-            recorded?.elementAtOrNull(i) ??
+            _usable(recorded?.elementAtOrNull(i), i) ??
                 syntheticTemplate(
                   frequencyOf(i),
                   sampleRate: sampleRate,
@@ -72,6 +72,14 @@ class NoteClassifier {
                 ),
         ];
       });
+
+  /// A recorded template, unless it was mostly noise (e.g. recorded while
+  /// another note was still ringing): then it would match almost anything.
+  Float64List? _usable(Float64List? template, int note) =>
+      template != null &&
+          partialShare(template, frequencyOf(note)) >= minTemplatePartialShare
+      ? template
+      : null;
 
   Classification classify(OnsetAnalysis analysis) {
     final templates = templatesFor(analysis.windowLength);

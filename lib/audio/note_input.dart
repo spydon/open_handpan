@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -426,6 +427,11 @@ class NoteInput {
           Directory(dir).createSync(recursive: true);
           _dumpFile = File(path).openSync(mode: FileMode.append);
           debugPrint('Recording the microphone to $path');
+          // The calibration it was analysed with, to replay it offline.
+          if (calibration case final profile?) {
+            File(path.replaceFirst('.raw', '.calibration.json'))
+                .writeAsStringSync(jsonEncode(profile.toJson()));
+          }
           break;
         } on Object catch (e) {
           debugPrint('Cannot record to $dir: $e');

@@ -271,16 +271,11 @@ class OnsetAnalyzer {
 
   /// Positive spectral difference between the window starting at [postStart]
   /// and the window ending at [preEnd].
-  Float64List _addedSpectrum(int preEnd, int postStart, int length) {
-    final postMags = magnitudeSpectrum(_slice(postStart, length));
-    final preMags = magnitudeSpectrum(_slice(preEnd - length, length));
-    final added = Float64List(postMags.length);
-    for (var k = 0; k < added.length; k++) {
-      final d = postMags[k] - preMags[k];
-      added[k] = d > 0 ? d : 0;
-    }
-    return added;
-  }
+  Float64List _addedSpectrum(int preEnd, int postStart, int length) =>
+      addedMagnitudes(
+        _slice(postStart, length),
+        _slice(preEnd - length, length),
+      );
 
   OnsetAnalysis? _analyse(int onset, int start, int window) {
     // Long window after the attack: pitch content of the strike.

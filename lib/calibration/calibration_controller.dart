@@ -18,6 +18,7 @@ class NoteCapture {
     required this.cents,
     required this.template,
     this.frequency = 0,
+    this.multiple = 1,
   });
 
   /// Deviation from equal temperament (A4 = 440 Hz).
@@ -26,6 +27,27 @@ class NoteCapture {
 
   /// The frequency of the peak that matched (fundamental or octave).
   final double frequency;
+
+  /// 1 if [frequency] is the fundamental, 2 if it is the octave.
+  final int multiple;
+}
+
+/// The note template of a strike at [onset] in [samples]: the spectrum the
+/// strike added in an 8192 sample window, as the analyzer computes it for
+/// well separated strikes. Null if [samples] does not reach far enough.
+Float64List? strikeTemplate(
+  Float64List samples,
+  int onset,
+  double sampleRate, {
+  int window = 8192,
+}) {
+  final start = onset + (0.005 * sampleRate).round();
+  if (onset - window < 0 || start + window > samples.length) return null;
+  final added = addedMagnitudes(
+    Float64List.sublistView(samples, start, start + window),
+    Float64List.sublistView(samples, onset - window, onset),
+  );
+  return normalizeFeature(logSpectrum(added, window, sampleRate));
 }
 
 /// Checks a strike for [note]: the fundamental (or, for notes with a weak
@@ -61,6 +83,7 @@ NoteCapture? analyseCapture(
       cents: cents,
       template: n == templateWindow ? analysis.feature : null,
       frequency: peak,
+      multiple: multiple,
     );
   }
   return null;
@@ -194,7 +217,37 @@ class CalibrationController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    captures.add(candidate.capture);
+    // The template always comes from the same long window, however the
+    // strike was analysed (a quick second onset shortens that window).
+    final template =
+        strikeTemplate(_recent, from, input.sampleRate) ??
+        candidate.capture.template;
+    final share = template == null
+        ? 0.0
+        : partialShare(
+            template,
+            candidate.capture.frequency / candidate.capture.multiple,
+          );
+    if (audioLogging) {
+      debugPrint(
+        'calibration ${scale[noteIndex].name}: template share '
+        '${share.toStringAsFixed(2)}',
+      );
+    }
+    if (share < minTemplatePartialShare) {
+      // Mostly noise or another note: ask for the note again.
+      retry = true;
+      notifyListeners();
+      return;
+    }
+    captures.add(
+      NoteCapture(
+        cents: candidate.capture.cents,
+        template: template,
+        frequency: candidate.capture.frequency,
+        multiple: candidate.capture.multiple,
+      ),
+    );
     loudness.add(candidate.analysis.loudnessDb);
     retry = false;
     lastHeard = noteIndex;

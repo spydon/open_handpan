@@ -216,3 +216,44 @@ double? refinePeak(
 
 double centsBetween(double from, double to) =>
     1200 * math.log(to / from) / math.ln2;
+
+/// Positive spectral difference between [post] and [pre] (equal length):
+/// the energy a strike added.
+Float64List addedMagnitudes(Float64List post, Float64List pre) {
+  final postMags = magnitudeSpectrum(post);
+  final preMags = magnitudeSpectrum(pre);
+  final added = Float64List(postMags.length);
+  for (var k = 0; k < added.length; k++) {
+    final d = postMags[k] - preMags[k];
+    added[k] = d > 0 ? d : 0;
+  }
+  return added;
+}
+
+/// Share of a feature's energy (0..1) within [semitones] of the first three
+/// partials of [frequency]. A good note template has most of its energy
+/// there; one recorded over noise or another ringing note does not.
+double partialShare(
+  Float64List feature,
+  double frequency, {
+  double semitones = 0.7,
+}) {
+  var total = 0.0, own = 0.0;
+  final midi = frequencyToMidi(frequency);
+  for (var j = 0; j < feature.length; j++) {
+    final e = feature[j] * feature[j];
+    total += e;
+    final m = LogBins.midiOf(j);
+    for (final partial in const [0.0, 12.0, 19.02]) {
+      if ((m - midi - partial).abs() <= semitones) {
+        own += e;
+        break;
+      }
+    }
+  }
+  return total == 0 ? 0 : own / total;
+}
+
+/// Templates with less of their energy on their own partials than this are
+/// mostly noise and are not used.
+const minTemplatePartialShare = 0.3;
