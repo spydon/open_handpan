@@ -31,7 +31,7 @@ class NoteClassifier {
     this.calibration,
     this.minConfidence = 0.45,
     this.minTakConfidence = 0.6,
-    this.maxNoteDecayDbPerSecond = 80,
+    this.maxNoteDecayDbPerSecond = 90,
   });
 
   final HandpanScale scale;
@@ -40,8 +40,9 @@ class NoteClassifier {
   final double minConfidence;
   final double minTakConfidence;
 
-  /// Sounds fading faster than this are not notes. Handpan notes fade by
-  /// up to ~30 dB/s right after the strike, typing clicks by 150 or more.
+  /// Sounds fading faster than this are not notes. Recorded handpan strikes
+  /// fade by up to ~55 dB/s right after the attack (the ding fastest),
+  /// typing clicks by 140 or more.
   final double maxNoteDecayDbPerSecond;
 
   final Map<int, List<Float64List>> _templateCache = {};
