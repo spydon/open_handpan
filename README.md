@@ -108,7 +108,8 @@ git push --follow-tags origin main
 The pushed tag starts `.github/workflows/release.yml`, which checks the code and:
 
 - builds a signed app bundle and APK (kept as workflow artifacts) and uploads
-  the bundle to Google Play,
+  the bundle to Google Play, with the version's features and fixes from
+  `CHANGELOG.md` as release notes (`tool/play_release_notes.py`),
 - deploys the web app to <https://spydon.github.io/open_handpan/>.
 
 The version comes from the tag; the Android version code is

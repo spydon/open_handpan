@@ -105,6 +105,13 @@ jobs:
     needs: [check, version, android]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+      - name: Write release notes from the changelog
+        env:
+          VERSION: ${{ needs.version.outputs.name }}
+        run: |
+          python3 tool/play_release_notes.py "$VERSION" whatsnew/whatsnew-en-US
+          tee -a "$GITHUB_STEP_SUMMARY" < whatsnew/whatsnew-en-US
       - uses: actions/download-artifact@v8
         with:
           name: android-${{ needs.version.outputs.name }}
@@ -131,6 +138,7 @@ jobs:
           track: ${{ vars.PLAY_TRACK || 'internal' }}
           status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
           releaseName: ${{ needs.version.outputs.name }}
+          whatsNewDirectory: whatsnew
 
   web:
     name: Web
