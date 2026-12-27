@@ -123,7 +123,7 @@ Repository secrets and variables:
 | `ANDROID_KEYSTORE_PASSWORD` | Its store and key password |
 | `ANDROID_KEY_ALIAS` | Key alias in the keystore |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Google Play service account key; without it the Play upload is skipped |
-| `PLAY_TRACK` (variable) | Play track, default `internal` |
+| `PLAY_TRACK` (variable) | Play track(s), comma-separated, default `internal` |
 | `PLAY_RELEASE_STATUS` (variable) | `draft` (default, needed until the app is published) or `completed` |
 
 For signed release builds locally, create `android/key.properties` (ignored by

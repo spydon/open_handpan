@@ -135,7 +135,7 @@ jobs:
           releaseFiles: bundle/release/app-release.aab
           # Set these repository variables to change where releases go, e.g.
           # PLAY_RELEASE_STATUS=completed once the app has passed review.
-          track: ${{ vars.PLAY_TRACK || 'internal' }}
+          tracks: ${{ vars.PLAY_TRACK || 'internal' }}
           status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
           releaseName: ${{ needs.version.outputs.name }}
           whatsNewDirectory: whatsnew
