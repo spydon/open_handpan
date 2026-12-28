@@ -271,7 +271,9 @@ class _HandpanPainter extends CustomPainter {
             height: rect.height * grow,
           ),
           Paint()
-            ..color = markColor.withValues(alpha: 0.55 * (1 - 0.4 * pulse))
+            ..color = markColor.withValues(
+              alpha: 0.55 * (1 - 0.4 * pulse) * markColor.a,
+            )
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
         );
       }
@@ -281,8 +283,10 @@ class _HandpanPainter extends CustomPainter {
         Paint()
           ..shader = RadialGradient(
             colors: [
-              markColor?.withValues(alpha: 0.9) ?? const Color(0xFF3A434B),
-              markColor?.withValues(alpha: 0.6) ?? const Color(0xFF5D6973),
+              markColor?.withValues(alpha: 0.9 * markColor.a) ??
+                  const Color(0xFF3A434B),
+              markColor?.withValues(alpha: 0.6 * markColor.a) ??
+                  const Color(0xFF5D6973),
             ],
           ).createShader(rect),
       );
