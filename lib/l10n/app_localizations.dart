@@ -538,7 +538,7 @@ abstract class AppLocalizations {
   /// No description provided for @inputLatencySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'{ms} ms. Raise it if you\'re always judged late.'**
+  /// **'{ms} ms. Only used when the phone can\'t hear its own clicks, e.g. with headphones. Raise it if you\'re always judged late.'**
   String inputLatencySubtitle(int ms);
 
   /// No description provided for @recalibrate.

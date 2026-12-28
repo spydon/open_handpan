@@ -279,7 +279,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String inputLatencySubtitle(int ms) {
-    return '$ms ms. Raise it if you\'re always judged late.';
+    return '$ms ms. Only used when the phone can\'t hear its own clicks, e.g. with headphones. Raise it if you\'re always judged late.';
   }
 
   @override

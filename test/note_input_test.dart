@@ -12,13 +12,13 @@ import 'audio_detection_test.dart' show render, sr;
 
 Future<List<NoteEvent>> listen(
   Float64List signal, {
-  bool ticking = false,
+  bool clicking = false,
 }) async {
   final input = NoteInput(scale: dKurd10)..startForTest(sr);
+  if (clicking) input.filterClicks();
   final events = <NoteEvent>[];
   final subscription = input.events.listen(events.add);
   for (var i = 0; i < signal.length; i += 1024) {
-    if (ticking) input.filterTicks();
     input.process(
       Float64List.sublistView(signal, i, math.min(i + 1024, signal.length)),
     );

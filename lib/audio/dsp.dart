@@ -258,13 +258,14 @@ double partialShare(
 /// mostly noise and are not used.
 const minTemplatePartialShare = 0.3;
 
-/// A steep (8th order Butterworth) low-pass filter that keeps its state
-/// between blocks of samples.
+/// A very steep low-pass filter (two 8th order Butterworth filters in a row)
+/// that keeps its state between blocks of samples.
 class LowPass {
   LowPass({required double cutoff, required double sampleRate})
     : _stages = [
-        for (final q in const [0.5098, 0.6013, 0.9000, 2.5629])
-          _Biquad.lowPass(cutoff, sampleRate, q),
+        for (var i = 0; i < 2; i++)
+          for (final q in const [0.5098, 0.6013, 0.9000, 2.5629])
+            _Biquad.lowPass(cutoff, sampleRate, q),
       ];
 
   final List<_Biquad> _stages;
@@ -302,4 +303,56 @@ class _Biquad {
       samples[i] = y;
     }
   }
+}
+
+/// Finds a short burst of [frequency] in [samples]: the index where it is
+/// loudest, or null if nothing stands out clearly.
+int? findToneBurst(
+  Float64List samples,
+  double frequency,
+  double sampleRate, {
+  double minAboveMedianDb = 26,
+}) {
+  // Shift the frequency to 0 Hz and average over a few milliseconds, twice
+  // for a smooth, centred envelope.
+  final step = 2 * math.pi * frequency / sampleRate;
+  var re = Float64List(samples.length), im = Float64List(samples.length);
+  for (var i = 0; i < samples.length; i++) {
+    re[i] = samples[i] * math.cos(step * i);
+    im[i] = samples[i] * math.sin(step * i);
+  }
+  final half = (0.003 * sampleRate).round();
+  for (var pass = 0; pass < 2; pass++) {
+    re = _movingAverage(re, half);
+    im = _movingAverage(im, half);
+  }
+  if (re.length <= 8 * half) return null;
+  // Skip the edges, where the averages see only part of the signal.
+  final envelope = Float64List.fromList([
+    for (var i = 2 * half; i < re.length - 2 * half; i++)
+      re[i] * re[i] + im[i] * im[i],
+  ]);
+  var best = 0;
+  for (var i = 1; i < envelope.length; i++) {
+    if (envelope[i] > envelope[best]) best = i;
+  }
+  final sorted = Float64List.fromList(envelope)..sort();
+  final median = sorted[sorted.length ~/ 2];
+  final peak = envelope[best];
+  if (peak < 1e-8 || energyToDb(peak) - energyToDb(median) < minAboveMedianDb) {
+    return null;
+  }
+  return best + 2 * half;
+}
+
+/// Average of the [half] values on either side of each value.
+Float64List _movingAverage(Float64List v, int half) {
+  final out = Float64List(v.length);
+  var sum = 0.0;
+  for (var i = 0; i < v.length + half; i++) {
+    if (i < v.length) sum += v[i];
+    if (i > 2 * half) sum -= v[i - 2 * half - 1];
+    if (i >= half) out[i - half] = sum / (2 * half + 1);
+  }
+  return out;
 }

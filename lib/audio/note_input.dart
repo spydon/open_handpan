@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -230,21 +231,63 @@ class NoteInput {
     if (_mutedUntilUs == null || until > _mutedUntilUs!) _mutedUntilUs = until;
   }
 
-  LowPass? _tickFilter;
-  int? _ticksUntilUs;
+  LowPass? _clickFilter;
+  int? _clicksUntilUs;
 
-  /// Keeps listening while a metronome ticks above [tickCutoffHz], but
-  /// filters the ticks out: a phone's speaker can be much louder at its own
-  /// microphone than a soft strike.
+  /// Filters metronome clicks out of what is heard until [untilUs] on the
+  /// [nowUs] clock, so the player can strike along with them. Null: until
+  /// told otherwise.
   ///
-  /// Call it for every tick. The filter stays on between them, so it is only
-  /// switched during the count-in and after the rhythm.
-  void filterTicks() =>
-      _ticksUntilUs = nowUs() + const Duration(seconds: 3).inMicroseconds;
+  /// The clicks would never be taken for notes (they fade too fast), but one
+  /// just before a strike can hide it, or make it seem as early as the click.
+  void filterClicks({int? untilUs}) =>
+      _clicksUntilUs = untilUs ?? 0x1fffffffffffff;
 
-  /// Below the metronome's ticks and above the partials notes are told apart
-  /// by.
-  static const tickCutoffHz = 4500.0;
+  void stopFilteringClicks() => _clicksUntilUs = null;
+
+  /// Below the metronome's clicks. Notes are still told apart by their lower
+  /// partials.
+  static const clickCutoffHz = 1000.0;
+
+  /// The last [_recentSeconds] of raw samples, for [hearClick].
+  final List<Float64List> _recent = [];
+  int _recentLength = 0;
+  static const _recentSeconds = 2;
+
+  /// When a click of [frequency], sent to the speaker at [sentUs], was heard
+  /// by the microphone; null if it was not (e.g. with headphones).
+  ///
+  /// Call it at least [clickSearch] after [sentUs]. The time is comparable to
+  /// [NoteEvent.timeUs], so it includes the delay of the microphone.
+  int? hearClick(int sentUs, double frequency) {
+    final streamStart = _streamStartUs;
+    if (streamStart == null) return null;
+    final samples = Float64List(_recentLength);
+    var offset = 0;
+    for (final chunk in _recent) {
+      samples.setAll(offset, chunk);
+      offset += chunk.length;
+    }
+    final first = _samples - _recentLength;
+    int indexOf(int us) =>
+        ((us - streamStart) / 1e6 * _sampleRate).round() - first;
+    final from = indexOf(sentUs);
+    final to = math.min(
+      indexOf(sentUs + clickSearch.inMicroseconds),
+      samples.length,
+    );
+    if (from < 0 || to - from < 0.1 * _sampleRate) return null;
+    final at = findToneBurst(
+      Float64List.sublistView(samples, from, to),
+      frequency,
+      _sampleRate,
+    );
+    if (at == null) return null;
+    return streamStart + ((first + from + at) / _sampleRate * 1e6).round();
+  }
+
+  /// How long after it was sent a click is looked for.
+  static const clickSearch = Duration(milliseconds: 420);
 
   bool get isMuted => _isMutedAt(nowUs());
 
@@ -351,7 +394,9 @@ class NoteInput {
       sampleRate: _sampleRate,
       config: OnsetConfig(noiseFloorDb: calibration?.noiseFloorDb ?? -60),
     );
-    _tickFilter = LowPass(cutoff: tickCutoffHz, sampleRate: _sampleRate);
+    _clickFilter = LowPass(cutoff: clickCutoffHz, sampleRate: _sampleRate);
+    _recent.clear();
+    _recentLength = 0;
     _classifier = _makeClassifier();
     _samples = 0;
     _streamStartUs = null;
@@ -405,10 +450,17 @@ class NoteInput {
       _windowStartUs = null;
       _windowSamples = 0;
     }
+    _recent.add(Float64List.fromList(samples));
+    _recentLength += samples.length;
+    while (_recentLength - _recent.first.length >
+        _recentSeconds * _sampleRate) {
+      _recentLength -= _recent.removeAt(0).length;
+    }
     // Always runs, so its state is right when it is switched on.
-    final filtered = _tickFilter!.process(samples);
-    final ticking = _ticksUntilUs != null && nowUs() < _ticksUntilUs!;
-    final analyses = analyzer.addSamples(ticking ? filtered : samples);
+    final filtered = _clickFilter!.process(samples);
+    final chunkUs = _streamStartUs! + ((_samples / _sampleRate) * 1e6).round();
+    final clicking = _clicksUntilUs != null && chunkUs < _clicksUntilUs!;
+    final analyses = analyzer.addSamples(clicking ? filtered : samples);
     level.value = analyzer.currentLevelDb;
     for (final analysis in analyses) {
       final timeUs =

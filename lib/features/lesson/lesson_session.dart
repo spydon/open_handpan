@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
 import '../../audio/clock.dart';
 import '../../audio/note_classifier.dart' show Judgement;
 import '../../audio/note_input.dart';
+import '../../audio/sound_service.dart' show ClickTrack;
 import '../../curriculum/models.dart';
 import '../../curriculum/scoring.dart';
 
@@ -12,9 +14,13 @@ import '../../curriculum/scoring.dart';
 abstract interface class SessionEffects {
   Future<void> playSequence(List<int> notes);
 
-  /// A metronome click. With [listening] the player strikes along with it, so
-  /// it must not get in the way of the microphone.
-  Future<void> click({required bool accent, required bool listening});
+  /// Plays evenly spaced metronome clicks, the first at [firstAtUs] on the
+  /// app clock.
+  ClickTrack playClicks({
+    required int firstAtUs,
+    required double intervalUs,
+    required List<bool> accents,
+  });
   bool get clickSound;
   int get inputLatencyMs;
   void recordNote(int note, {required bool missed, int? previous});
@@ -72,8 +78,13 @@ class LessonSession extends ChangeNotifier {
   /// enough to count as a mistake: shown in yellow, the player tries again.
   int? unsureNote;
 
-  /// Rhythm: start of beat 0 on the app clock.
+  /// Rhythm: start of beat 0 on the app clock, as it is shown.
   int? rhythmStartUs;
+
+  /// Rhythm: when a strike exactly on beat 0 would be heard by the
+  /// microphone.
+  int? _heardStartUs;
+  bool _timingMeasured = false;
   final List<TimedHit> rhythmPlayed = [];
   List<RhythmHitResult>? rhythmResults;
   List<bool>? dynamicResults;
@@ -107,15 +118,13 @@ class LessonSession extends ChangeNotifier {
     return position < notes.length ? notes[position] : null;
   }
 
-  final List<Timer> _clickTimers = [];
+  ClickTrack? _clicks;
   bool _disposed = false;
 
   void _cancelTimers() {
     _timer?.cancel();
-    for (final t in _clickTimers) {
-      t.cancel();
-    }
-    _clickTimers.clear();
+    _clicks?.stop();
+    _clicks = null;
   }
 
   void _startExercise() {
@@ -188,35 +197,43 @@ class LessonSession extends ChangeNotifier {
       );
     }
     notifyListeners();
+    _heardStartUs = rhythmStartUs! + effects.inputLatencyMs * 1000;
+    _timingMeasured = false;
     // Audible clicks for the count-in and, in lessons with a metronome, every
     // beat of the rhythm. In other lessons only the visual one goes on.
     if (effects.clickSound) {
+      final countIn = rhythm.countInBeats;
       final beats = lesson.metronome ? rhythm.lengthInBeats.round() : 0;
-      for (var beat = -rhythm.countInBeats; beat < beats; beat++) {
-        final at = rhythmStartUs! + (beat * msPerBeat * 1000).round();
-        _clickTimers.add(
-          Timer(Duration(microseconds: at - nowUs()), () {
-            if (_disposed || finished) return;
-            if (exercise == rhythm &&
-                (phase == ExercisePhase.countIn ||
-                    phase == ExercisePhase.playing)) {
-              if (audioLogging) {
-                debugPrint('rhythm: click beat $beat at ${nowUs()}us');
-              }
-              effects.click(
-                accent: beat < 0
-                    ? beat == -rhythm.countInBeats
-                    : beat % rhythm.beatsPerBar == 0,
-                listening: lesson.metronome,
-              );
-            }
-          }),
-        );
-      }
+      _clicks = effects.playClicks(
+        firstAtUs: rhythmStartUs! - (countIn * msPerBeat * 1000).round(),
+        intervalUs: msPerBeat * 1000,
+        accents: [
+          for (var i = 0; i < countIn; i++) i == 0,
+          for (var i = 0; i < beats; i++) i % rhythm.beatsPerBar == 0,
+        ],
+      );
     }
     _timer = Timer.periodic(const Duration(milliseconds: 30), (_) {
       _tickRhythm(rhythm);
     });
+  }
+
+  /// A microphone's share of the delay between a click and hearing it.
+  static const _typicalMicrophoneDelayUs = 30000;
+
+  /// The player follows the clicks they hear, which leave the speaker later
+  /// than they were sent. Once the microphone has heard the count-in, strikes
+  /// are compared with those clicks, and what is shown is moved to match.
+  void _measureTiming() {
+    final delay = _clicks?.heardDelayUs;
+    if (_timingMeasured || delay == null) return;
+    _timingMeasured = true;
+    final sentUs = rhythmStartUs!;
+    _heardStartUs = sentUs + delay;
+    rhythmStartUs = sentUs + math.max(0, delay - _typicalMicrophoneDelayUs);
+    if (audioLogging) {
+      debugPrint('rhythm: beat 0 moved to ${_heardStartUs}us, $delay us later');
+    }
   }
 
   /// Rhythm: current position in beats (negative during count-in).
@@ -228,6 +245,8 @@ class LessonSession extends ChangeNotifier {
 
   void _tickRhythm(Rhythm rhythm) {
     if (exercise != rhythm) return;
+    // As late as possible, to have heard more clicks.
+    if (phase == ExercisePhase.countIn && rhythmBeat > -0.4) _measureTiming();
     final beat = rhythmBeat;
     if (phase == ExercisePhase.countIn &&
         beat >= -rhythm.windowMs / rhythm.msPerBeat) {
@@ -290,8 +309,8 @@ class LessonSession extends ChangeNotifier {
           return;
         }
         if (rhythmStartUs == null) return;
-        final latencyUs = event.simulated ? 0 : effects.inputLatencyMs * 1000;
-        final timeMs = (event.timeUs - latencyUs - rhythmStartUs!) / 1000;
+        final startUs = event.simulated ? rhythmStartUs! : _heardStartUs!;
+        final timeMs = (event.timeUs - startUs) / 1000;
         // Map restrikes of the expected note (see NoteEvent.matches).
         final note = _rhythmNoteFor(current, event, timeMs);
         if (audioLogging) {

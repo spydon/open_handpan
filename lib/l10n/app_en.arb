@@ -84,7 +84,7 @@
   "sensitivity": "Detection sensitivity",
   "sensitivitySubtitle": "Lower it if quiet sounds or ringing notes count as strikes, raise it if soft strikes are missed",
   "inputLatency": "Microphone latency",
-  "inputLatencySubtitle": "{ms} ms. Raise it if you're always judged late.",
+  "inputLatencySubtitle": "{ms} ms. Only used when the phone can't hear its own clicks, e.g. with headphones. Raise it if you're always judged late.",
   "@inputLatencySubtitle": {"placeholders": {"ms": {"type": "int"}}},
   "recalibrate": "Calibrate again",
   "tuner": "Note detector",

@@ -27,9 +27,17 @@ class _Effects implements SessionEffects {
       ref.read(soundServiceProvider).playSequence(notes);
 
   @override
-  Future<void> click({required bool accent, required bool listening}) => ref
+  ClickTrack playClicks({
+    required int firstAtUs,
+    required double intervalUs,
+    required List<bool> accents,
+  }) => ref
       .read(soundServiceProvider)
-      .click(accent: accent, listening: listening);
+      .playClicks(
+        firstAtUs: firstAtUs,
+        intervalUs: intervalUs,
+        accents: accents,
+      );
 
   @override
   bool get clickSound => ref.read(settingsProvider).countInSound;

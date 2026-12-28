@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_handpan/audio/note_classifier.dart';
 import 'package:open_handpan/audio/note_input.dart';
+import 'package:open_handpan/audio/sound_service.dart';
 import 'package:open_handpan/curriculum/models.dart';
 import 'package:open_handpan/features/lesson/lesson_session.dart';
 
@@ -35,7 +36,11 @@ class _Effects implements SessionEffects {
   @override
   Future<void> playSequence(List<int> notes) async {}
   @override
-  Future<void> click({required bool accent, required bool listening}) async {}
+  ClickTrack playClicks({
+    required int firstAtUs,
+    required double intervalUs,
+    required List<bool> accents,
+  }) => throw UnsupportedError('No clicks');
   @override
   bool get clickSound => false;
   @override
