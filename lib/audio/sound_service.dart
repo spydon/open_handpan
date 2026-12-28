@@ -23,7 +23,7 @@ final soundServiceProvider = Provider<SoundService>((ref) {
 /// Plays example notes and metronome clicks with flutter_soloud.
 ///
 /// Every sound mutes the note input while it plays, so the phone does not
-/// hear itself.
+/// hear itself, except the metronome's ticks (see [metronomeTick]).
 class SoundService {
   SoundService({
     required this.scale,
@@ -41,6 +41,8 @@ class SoundService {
   final Map<int, Future<AudioSource>> _notes = {};
   AudioSource? _click;
   AudioSource? _accentClick;
+  AudioSource? _tick;
+  AudioSource? _accentTick;
   Future<bool>? _initializing;
   double? _loadedReference;
 
@@ -58,6 +60,14 @@ class SoundService {
       _accentClick = await SoLoud.instance.loadMem(
         'click_accent.wav',
         encodeWav(_clickSamples(2400, 0.5), _sampleRate),
+      );
+      _tick = await SoLoud.instance.loadMem(
+        'tick.wav',
+        encodeWav(metronomeTick(accent: false), _sampleRate),
+      );
+      _accentTick = await SoLoud.instance.loadMem(
+        'tick_accent.wav',
+        encodeWav(metronomeTick(accent: true), _sampleRate),
       );
       return true;
     } on Object catch (e) {
@@ -139,11 +149,19 @@ class SoundService {
     await Future<void>.delayed(const Duration(milliseconds: 300));
   }
 
-  Future<void> click({bool accent = false}) async {
+  /// Plays a metronome click. When the player strikes along with it, pass
+  /// [listening] to keep the input open and play a [metronomeTick] instead.
+  Future<void> click({bool accent = false, bool listening = false}) async {
     if (!await _ensureInitialized()) return;
-    final source = accent ? _accentClick : _click;
+    final source = listening
+        ? (accent ? _accentTick : _tick)
+        : (accent ? _accentClick : _click);
     if (source == null) return;
-    input.muteFor(const Duration(milliseconds: 150));
+    if (listening) {
+      input.filterTicks();
+    } else {
+      input.muteFor(const Duration(milliseconds: 150));
+    }
     SoLoud.instance.play(source);
   }
 
@@ -151,13 +169,34 @@ class SoundService {
   Future<void> warmUp() => _ensureInitialized();
 
   void dispose() {
-    for (final source in [?_click, ?_accentClick]) {
+    for (final source in [?_click, ?_accentClick, ?_tick, ?_accentTick]) {
       unawaited(SoLoud.instance.disposeSource(source));
     }
     for (final source in _notes.values) {
       unawaited(source.then(SoLoud.instance.disposeSource, onError: (_) {}));
     }
   }
+}
+
+/// A metronome tick that can sound while the microphone listens.
+///
+/// It lies above the frequencies the onset detector looks at (up to 5 kHz),
+/// and fades in and out smoothly so it does not spill into them: strikes at
+/// the same moment are still heard, and the tick itself is not. See also
+/// [NoteInput.filterTicks].
+Float64List metronomeTick({
+  required bool accent,
+  double sampleRate = SoundService._sampleRate,
+}) {
+  final frequency = accent ? 8000 : 6500;
+  final amplitude = accent ? 0.8 : 0.5;
+  final n = (0.03 * sampleRate).round();
+  return Float64List.fromList([
+    for (var i = 0; i < n; i++)
+      amplitude *
+          math.pow(math.sin(math.pi * i / (n - 1)), 4) *
+          math.sin(2 * math.pi * frequency * i / sampleRate),
+  ]);
 }
 
 /// Encodes mono samples (-1..1) as a 16 bit PCM WAV file.

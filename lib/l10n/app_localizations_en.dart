@@ -254,10 +254,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Let the phone play notes when you ask for an example';
 
   @override
-  String get countInSound => 'Count-in clicks';
+  String get countInSound => 'Metronome clicks';
 
   @override
-  String get countInSoundSubtitle => 'Audible clicks before rhythm exercises';
+  String get countInSoundSubtitle =>
+      'Audible clicks before rhythm exercises, and throughout the first ones';
 
   @override
   String get tapInput => 'Tap input';

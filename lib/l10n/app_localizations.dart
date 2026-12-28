@@ -496,13 +496,13 @@ abstract class AppLocalizations {
   /// No description provided for @countInSound.
   ///
   /// In en, this message translates to:
-  /// **'Count-in clicks'**
+  /// **'Metronome clicks'**
   String get countInSound;
 
   /// No description provided for @countInSoundSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Audible clicks before rhythm exercises'**
+  /// **'Audible clicks before rhythm exercises, and throughout the first ones'**
   String get countInSoundSubtitle;
 
   /// No description provided for @tapInput.

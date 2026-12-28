@@ -85,12 +85,17 @@ class Lesson {
     required this.title,
     required this.exercises,
     this.isCheckpoint = false,
+    this.metronome = false,
   });
 
   final String id;
   final String title;
   final List<Exercise> exercises;
   final bool isCheckpoint;
+
+  /// Whether the metronome keeps clicking during the lesson's rhythms. If
+  /// not, it only counts them in.
+  final bool metronome;
 
   int get promptCount => exercises.fold(0, (sum, e) => sum + e.promptCount);
 }

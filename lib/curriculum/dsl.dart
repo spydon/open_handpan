@@ -224,9 +224,11 @@ Lesson lesson(
   String title,
   List<Exercise> exercises, {
   bool checkpoint = false,
+  bool metronome = false,
 }) => Lesson(
   id: id,
   title: title,
   exercises: exercises,
   isCheckpoint: checkpoint,
+  metronome: metronome,
 );

@@ -25,7 +25,8 @@ class Settings {
   /// Allow the phone to play "hear example" sounds.
   final bool exampleSounds;
 
-  /// Play audible clicks during the count-in of rhythm exercises.
+  /// Play audible metronome clicks: during the count-in of rhythm exercises,
+  /// and all through them in lessons with a metronome.
   final bool countInSound;
 
   /// How much later the microphone hears a hit than it happened. Subtracted

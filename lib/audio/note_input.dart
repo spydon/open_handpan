@@ -12,6 +12,7 @@ import '../instrument/instrument_setup.dart';
 import '../settings.dart';
 import '../curriculum/models.dart' show tak;
 import 'clock.dart';
+import 'dsp.dart';
 import 'note_classifier.dart';
 import 'onset_analyzer.dart';
 import 'strike_gate.dart';
@@ -223,6 +224,22 @@ class NoteInput {
     if (_mutedUntilUs == null || until > _mutedUntilUs!) _mutedUntilUs = until;
   }
 
+  LowPass? _tickFilter;
+  int? _ticksUntilUs;
+
+  /// Keeps listening while a metronome ticks above [tickCutoffHz], but
+  /// filters the ticks out: a phone's speaker can be much louder at its own
+  /// microphone than a soft strike.
+  ///
+  /// Call it for every tick. The filter stays on between them, so it is only
+  /// switched during the count-in and after the rhythm.
+  void filterTicks() =>
+      _ticksUntilUs = nowUs() + const Duration(seconds: 3).inMicroseconds;
+
+  /// Below the metronome's ticks and above the partials notes are told apart
+  /// by.
+  static const tickCutoffHz = 4500.0;
+
   bool get isMuted => _isMutedAt(nowUs());
 
   bool _isMutedAt(int timeUs) =>
@@ -327,6 +344,7 @@ class NoteInput {
       sampleRate: _sampleRate,
       config: OnsetConfig(noiseFloorDb: calibration?.noiseFloorDb ?? -60),
     );
+    _tickFilter = LowPass(cutoff: tickCutoffHz, sampleRate: _sampleRate);
     _classifier = _makeClassifier();
     _samples = 0;
     _streamStartUs = null;
@@ -380,7 +398,10 @@ class NoteInput {
       _windowStartUs = null;
       _windowSamples = 0;
     }
-    final analyses = analyzer.addSamples(samples);
+    // Always runs, so its state is right when it is switched on.
+    final filtered = _tickFilter!.process(samples);
+    final ticking = _ticksUntilUs != null && nowUs() < _ticksUntilUs!;
+    final analyses = analyzer.addSamples(ticking ? filtered : samples);
     level.value = analyzer.currentLevelDb;
     for (final analysis in analyses) {
       final timeUs =

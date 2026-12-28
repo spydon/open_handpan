@@ -121,6 +121,7 @@ Curriculum adaptCurriculum(
           ? exercises
           : [for (final e in lesson.exercises) ?adaptExercise(e, song: true)],
       isCheckpoint: lesson.isCheckpoint,
+      metronome: lesson.metronome,
     );
   }
 

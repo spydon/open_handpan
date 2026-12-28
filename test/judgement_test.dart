@@ -35,9 +35,9 @@ class _Effects implements SessionEffects {
   @override
   Future<void> playSequence(List<int> notes) async {}
   @override
-  Future<void> click({required bool accent}) async {}
+  Future<void> click({required bool accent, required bool listening}) async {}
   @override
-  bool get countInSound => false;
+  bool get clickSound => false;
   @override
   int get inputLatencyMs => 0;
   @override

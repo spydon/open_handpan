@@ -11,8 +11,11 @@ import '../../curriculum/scoring.dart';
 /// Hooks the session uses to talk to the outside world.
 abstract interface class SessionEffects {
   Future<void> playSequence(List<int> notes);
-  Future<void> click({required bool accent});
-  bool get countInSound;
+
+  /// A metronome click. With [listening] the player strikes along with it, so
+  /// it must not get in the way of the microphone.
+  Future<void> click({required bool accent, required bool listening});
+  bool get clickSound;
   int get inputLatencyMs;
   void recordNote(int note, {required bool missed, int? previous});
 }
@@ -178,18 +181,24 @@ class LessonSession extends ChangeNotifier {
         nowUs() + ((rhythm.countInBeats + 0.5) * msPerBeat * 1000).round();
     phase = ExercisePhase.countIn;
     notifyListeners();
-    // Audible count-in clicks only; during play the metronome is visual so
-    // the microphone can hear the handpan.
-    if (effects.countInSound) {
-      for (var i = 0; i < rhythm.countInBeats; i++) {
-        final at =
-            rhythmStartUs! -
-            ((rhythm.countInBeats - i) * msPerBeat * 1000).round();
+    // Audible clicks for the count-in and, in lessons with a metronome, every
+    // beat of the rhythm. In other lessons only the visual one goes on.
+    if (effects.clickSound) {
+      final beats = lesson.metronome ? rhythm.lengthInBeats.round() : 0;
+      for (var beat = -rhythm.countInBeats; beat < beats; beat++) {
+        final at = rhythmStartUs! + (beat * msPerBeat * 1000).round();
         _clickTimers.add(
           Timer(Duration(microseconds: at - nowUs()), () {
             if (_disposed || finished) return;
-            if (exercise == rhythm && phase == ExercisePhase.countIn) {
-              effects.click(accent: i == 0);
+            if (exercise == rhythm &&
+                (phase == ExercisePhase.countIn ||
+                    phase == ExercisePhase.playing)) {
+              effects.click(
+                accent: beat < 0
+                    ? beat == -rhythm.countInBeats
+                    : beat % rhythm.beatsPerBar == 0,
+                listening: lesson.metronome,
+              );
             }
           }),
         );

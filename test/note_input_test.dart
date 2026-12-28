@@ -10,11 +10,15 @@ import 'package:open_handpan/instrument/scales/d_kurd.dart';
 
 import 'audio_detection_test.dart' show render, sr;
 
-Future<List<NoteEvent>> listen(Float64List signal) async {
+Future<List<NoteEvent>> listen(
+  Float64List signal, {
+  bool ticking = false,
+}) async {
   final input = NoteInput(scale: dKurd10)..startForTest(sr);
   final events = <NoteEvent>[];
   final subscription = input.events.listen(events.add);
   for (var i = 0; i < signal.length; i += 1024) {
+    if (ticking) input.filterTicks();
     input.process(
       Float64List.sublistView(signal, i, math.min(i + 1024, signal.length)),
     );

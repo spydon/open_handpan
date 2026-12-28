@@ -257,3 +257,49 @@ double partialShare(
 /// Templates with less of their energy on their own partials than this are
 /// mostly noise and are not used.
 const minTemplatePartialShare = 0.3;
+
+/// A steep (8th order Butterworth) low-pass filter that keeps its state
+/// between blocks of samples.
+class LowPass {
+  LowPass({required double cutoff, required double sampleRate})
+    : _stages = [
+        for (final q in const [0.5098, 0.6013, 0.9000, 2.5629])
+          _Biquad.lowPass(cutoff, sampleRate, q),
+      ];
+
+  final List<_Biquad> _stages;
+
+  Float64List process(Float64List samples) {
+    final out = Float64List.fromList(samples);
+    for (final stage in _stages) {
+      stage.process(out);
+    }
+    return out;
+  }
+}
+
+class _Biquad {
+  _Biquad._(this._b0, this._b1, this._a1, this._a2);
+
+  factory _Biquad.lowPass(double cutoff, double sampleRate, double q) {
+    final w = 2 * math.pi * cutoff / sampleRate;
+    final alpha = math.sin(w) / (2 * q);
+    final a0 = 1 + alpha;
+    final b1 = (1 - math.cos(w)) / a0;
+    return _Biquad._(b1 / 2, b1, -2 * math.cos(w) / a0, (1 - alpha) / a0);
+  }
+
+  /// The third feedforward coefficient equals the first.
+  final double _b0, _b1, _a1, _a2;
+  double _z1 = 0, _z2 = 0;
+
+  void process(Float64List samples) {
+    for (var i = 0; i < samples.length; i++) {
+      final x = samples[i];
+      final y = _b0 * x + _z1;
+      _z1 = _b1 * x - _a1 * y + _z2;
+      _z2 = _b0 * x - _a2 * y;
+      samples[i] = y;
+    }
+  }
+}
