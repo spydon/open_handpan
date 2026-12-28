@@ -36,6 +36,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // A separate app for trying things out, installed next to the released
+        // one (`flutter build apk --android-project-arg=testApp=true`).
+        val testApp = project.findProperty("testApp") == "true"
+        if (testApp) applicationIdSuffix = ".test"
+        manifestPlaceholders["appLabel"] = if (testApp) "Handpan TEST" else "Open Handpan"
     }
 
     signingConfigs {

@@ -180,6 +180,13 @@ class LessonSession extends ChangeNotifier {
     rhythmStartUs =
         nowUs() + ((rhythm.countInBeats + 0.5) * msPerBeat * 1000).round();
     phase = ExercisePhase.countIn;
+    if (audioLogging) {
+      debugPrint(
+        'rhythm: start ${lesson.id}#$exerciseIndex beat0 ${rhythmStartUs}us '
+        'bpm ${rhythm.bpm} window ${rhythm.windowMs}ms '
+        'latency ${effects.inputLatencyMs}ms metronome ${lesson.metronome}',
+      );
+    }
     notifyListeners();
     // Audible clicks for the count-in and, in lessons with a metronome, every
     // beat of the rhythm. In other lessons only the visual one goes on.
@@ -193,6 +200,9 @@ class LessonSession extends ChangeNotifier {
             if (exercise == rhythm &&
                 (phase == ExercisePhase.countIn ||
                     phase == ExercisePhase.playing)) {
+              if (audioLogging) {
+                debugPrint('rhythm: click beat $beat at ${nowUs()}us');
+              }
               effects.click(
                 accent: beat < 0
                     ? beat == -rhythm.countInBeats
@@ -241,6 +251,15 @@ class LessonSession extends ChangeNotifier {
   void _finishRhythm(Rhythm rhythm) {
     final results = judgeRhythm(rhythm, rhythmPlayed);
     rhythmResults = results;
+    if (audioLogging) {
+      for (final r in results) {
+        debugPrint(
+          'rhythm: expected ${r.expected.note} at '
+          '${r.expectedMs.toStringAsFixed(0)}ms: '
+          '${r.offsetMs?.toStringAsFixed(0) ?? 'missed'}',
+        );
+      }
+    }
     var correct = 0;
     if (rhythm.scoreDynamics) {
       dynamicResults = judgeDynamics(results);
@@ -275,6 +294,12 @@ class LessonSession extends ChangeNotifier {
         final timeMs = (event.timeUs - latencyUs - rhythmStartUs!) / 1000;
         // Map restrikes of the expected note (see NoteEvent.matches).
         final note = _rhythmNoteFor(current, event, timeMs);
+        if (audioLogging) {
+          debugPrint(
+            'rhythm: heard ${event.note} as $note at ${event.timeUs}us '
+            '= ${timeMs.toStringAsFixed(0)}ms, reported ${nowUs()}us',
+          );
+        }
         rhythmPlayed.add(
           TimedHit(timeMs: timeMs, note: note, loudnessDb: event.loudnessDb),
         );

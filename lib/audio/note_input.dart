@@ -21,7 +21,13 @@ export '../instrument/instrument_setup.dart' show currentScaleProvider;
 
 /// Build with `--dart-define=AUDIO_LOG=true` to log every onset (see
 /// `adb logcat -s flutter`) and record the microphone to the phone's
-/// Download folder, for tuning detection on a real device.
+/// Download folder, for tuning detection on a real device. Every lesson is
+/// unlocked in such a build. To install it next to the released app:
+///
+/// ```sh
+/// flutter build apk --release --dart-define=AUDIO_LOG=true \
+///   --android-project-arg=testApp=true
+/// ```
 const audioLogging = bool.fromEnvironment('AUDIO_LOG');
 
 /// A note (or tak) the player played.
@@ -340,6 +346,7 @@ class NoteInput {
   }
 
   void _resetAnalysis() {
+    if (audioLogging) debugPrint('mic: stream starts at byte $_dumpedBytes');
     _analyzer = OnsetAnalyzer(
       sampleRate: _sampleRate,
       config: OnsetConfig(noiseFloorDb: calibration?.noiseFloorDb ?? -60),
@@ -411,6 +418,9 @@ class NoteInput {
       final accepted = _gate.accept(timeUs, analysis.loudnessDb);
       final classification = classifier.classify(analysis);
       if (audioLogging) _log(analysis, classification, accepted: accepted);
+      if (audioLogging) {
+        debugPrint('onset sample ${analysis.sampleIndex} at ${timeUs}us');
+      }
       if (!accepted) continue;
       final note = classification.note;
       if (note == null) continue;
@@ -430,6 +440,7 @@ class NoteInput {
 
   RandomAccessFile? _dumpFile;
   bool _dumpFailed = false;
+  int _dumpedBytes = 0;
 
   /// Appends the raw microphone stream (PCM 16 bit, mono) to a file that
   /// `adb pull` can reach.
@@ -464,6 +475,7 @@ class NoteInput {
       }
     }
     _dumpFile!.writeFromSync(bytes);
+    _dumpedBytes += bytes.length;
   }
 
   void _log(OnsetAnalysis a, Classification c, {required bool accepted}) {

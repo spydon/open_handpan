@@ -1,3 +1,4 @@
+import '../audio/note_input.dart' show audioLogging;
 import '../curriculum/models.dart';
 
 enum LessonStatus { locked, unlocked, completed }
@@ -24,6 +25,7 @@ class UnlockRules {
       starsFor(section.checkpoint.id) > 0;
 
   bool isSectionUnlocked(Section section) {
+    if (audioLogging) return true;
     final sections = curriculum.sections;
     final index = sections.indexOf(section);
     if (index <= 0) return true;
@@ -47,6 +49,7 @@ class UnlockRules {
   LessonStatus status(Lesson lesson) {
     final section = curriculum.sectionOfLesson(lesson.id)!;
     if (starsFor(lesson.id) > 0) return LessonStatus.completed;
+    if (audioLogging) return LessonStatus.unlocked;
     if (isSectionComplete(section)) return LessonStatus.unlocked;
     if (!isSectionUnlocked(section)) return LessonStatus.locked;
     final index = section.lessons.indexOf(lesson);
