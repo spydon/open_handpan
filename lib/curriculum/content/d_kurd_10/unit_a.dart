@@ -147,6 +147,8 @@ final unitA = Unit(
       title: 'Rhythm basics',
       description: 'Play in time with the pulse.',
       lessons: [
+        // Progress is stored by lesson id, so the ids stay with their content
+        // rather than following the order.
         lesson('a4.l1', 'Steady ding', [
           rhythm(
             '0 0 0 0',
@@ -156,21 +158,69 @@ final unitA = Unit(
           ),
           rhythm('0 0 0 0', bpm: 70, repeat: 2),
           rhythm('4 4 4 4', bpm: 70, repeat: 2),
-        ]),
+        ], metronome: true),
+        lesson('a4.l5', 'Steady fields', [
+          rhythm(
+            '4 4 4 4 5 5 5 5',
+            bpm: 60,
+            instruction: 'Same pulse, now moving to a new field',
+          ),
+          rhythm('0 0 4 4', bpm: 60, repeat: 2),
+          rhythm('4 4 5 5 6 6 5 5', bpm: 65),
+          rhythm('0 0 6 6 0 0 4 4', bpm: 70),
+        ], metronome: true),
         lesson('a4.l2', 'Ding and field', [
           rhythm('0 4 0 4', bpm: 60, repeat: 2),
           rhythm('0 4 0 5', bpm: 65, repeat: 2),
           rhythm('0 4 0 6 0 5 0 4', bpm: 70),
-        ]),
+        ], metronome: true),
+        lesson('a4.l6', 'A note on every beat', [
+          rhythm('4 5 6 5', bpm: 60, repeat: 2),
+          rhythm('0 4 5 6', bpm: 65, repeat: 2),
+          rhythm('1 2 3 4 5 4 3 2', bpm: 65),
+          rhythm('0 4 6 8 0 8 6 4', bpm: 70),
+        ], metronome: true),
         lesson('a4.l3', 'Half notes and rests', [
           rhythm('0:2 4:2', bpm: 70, repeat: 2),
           rhythm('0 4 -:2', bpm: 70, repeat: 2),
           rhythm('0:2 4 5 6:2 -:2', bpm: 70),
+        ], metronome: true),
+        lesson('a4.l7', 'Keep the pulse', [
+          rhythm(
+            '0 0 0 0',
+            bpm: 60,
+            repeat: 2,
+            instruction: 'Only a count-in now: keep the pulse yourself',
+          ),
+          rhythm('0 4 0 5', bpm: 65, repeat: 2),
+          rhythm('0 4 5 6 0 6 5 4', bpm: 70),
+        ]),
+        lesson('a4.l8', 'Feel the silence', [
+          rhythm(
+            '0 - 4 -',
+            bpm: 65,
+            repeat: 2,
+            instruction: 'Count the rests: they are as long as the notes',
+          ),
+          rhythm('0 4 5 -', bpm: 70, repeat: 2),
+          rhythm('0 - 4 5 0 - 6 -', bpm: 70),
+          rhythm('0:2 - 4 0:2 6 -', bpm: 70),
         ]),
         lesson('a4.l4', 'Eighth notes', [
           rhythm('0 4:1/2 4:1/2 0 5:1/2 5:1/2', bpm: 60, repeat: 2),
           rhythm('0:1/2 4:1/2 5:1/2 6:1/2 0 -', bpm: 60, repeat: 2),
           rhythm('0 4:1/2 5:1/2 6:1/2 5:1/2 4', bpm: 65, repeat: 2),
+        ]),
+        lesson('a4.l9', 'Long and short', [
+          rhythm(
+            '0:2 4:1/2 5:1/2 6',
+            bpm: 60,
+            repeat: 2,
+            instruction: 'Half notes, quarters and eighths together',
+          ),
+          rhythm('0 4 5:1/2 6:1/2 -', bpm: 65, repeat: 2),
+          rhythm('0:2 4 5 0 6:1/2 5:1/2 4:2', bpm: 65),
+          rhythm('0 4:1/2 5:1/2 6:2 0 6:1/2 5:1/2 4 -', bpm: 70),
         ]),
         lesson('a4.cp', 'Checkpoint', [
           rhythm('0 4 0 5', bpm: 70, repeat: 2),

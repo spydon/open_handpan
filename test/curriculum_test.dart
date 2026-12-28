@@ -100,6 +100,15 @@ void main() {
       }
     });
 
+    test('rhythm basics starts with a metronome, then only counts in', () {
+      final section = curriculum.sections.firstWhere((s) => s.id == 'a4');
+      expect(section.lessons.map((l) => l.metronome), [
+        for (var i = 0; i < 10; i++) i < 5,
+      ]);
+      final withMetronome = curriculum.lessons.where((l) => l.metronome);
+      expect(withMetronome.length, 5);
+    });
+
     test('improvisations have valid rules', () {
       for (final lesson in curriculum.lessons) {
         for (final e in lesson.exercises.whereType<Improvisation>()) {
