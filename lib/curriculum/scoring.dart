@@ -4,7 +4,7 @@ import 'models.dart';
 /// run, 0 stars means the lesson failed.
 int starsForAccuracy(double accuracy) {
   if (accuracy >= 1.0) return 3;
-  if (accuracy >= 0.85) return 2;
+  if (accuracy >= 0.8) return 2;
   if (accuracy >= 0.6) return 1;
   return 0;
 }

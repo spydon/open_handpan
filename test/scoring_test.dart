@@ -10,8 +10,8 @@ void main() {
       expect(starsForAccuracy(0.999), 2);
     });
     test('tiers', () {
-      expect(starsForAccuracy(0.85), 2);
-      expect(starsForAccuracy(0.84), 1);
+      expect(starsForAccuracy(0.8), 2);
+      expect(starsForAccuracy(0.79), 1);
       expect(starsForAccuracy(0.6), 1);
       expect(starsForAccuracy(0.59), 0);
     });
