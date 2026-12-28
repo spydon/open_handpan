@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../curriculum/models.dart';
 import '../theme.dart';
+import 'motion.dart';
 
 /// Colour of a note in tab notation and on the handpan diagram: gold for the
 /// ding, a distinct pastel per tone field.
@@ -122,6 +123,7 @@ class TabView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final active = notes.indexWhere((n) => n.state == TabNoteState.active);
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -132,15 +134,21 @@ class TabView extends StatelessWidget {
         return SizedBox(
           width: width,
           height: height,
-          child: CustomPaint(
-            painter: _TabPainter(
-              notes: notes,
-              bars: bars,
-              playhead: playhead,
-              noteSize: size,
-              countHeight: countHeight,
-              color: theme.colorScheme.onSurface,
-              textStyle: theme.textTheme.labelLarge ?? const TextStyle(),
+          child: Pulsating(
+            active: active >= 0,
+            trigger: active,
+            builder: (context, pulse) => CustomPaint(
+              size: Size(width, height),
+              painter: _TabPainter(
+                notes: notes,
+                bars: bars,
+                playhead: playhead,
+                noteSize: size,
+                countHeight: countHeight,
+                color: theme.colorScheme.onSurface,
+                textStyle: theme.textTheme.labelLarge ?? const TextStyle(),
+                pulse: pulse,
+              ),
             ),
           ),
         );
@@ -182,6 +190,7 @@ class _TabPainter extends CustomPainter {
     required this.countHeight,
     required this.color,
     required this.textStyle,
+    required this.pulse,
   });
 
   final List<TabNote> notes;
@@ -191,6 +200,9 @@ class _TabPainter extends CustomPainter {
   final double countHeight;
   final Color color;
   final TextStyle textStyle;
+
+  /// How far the active note is into its pulse, 0..1.
+  final double pulse;
 
   void _text(
     Canvas canvas,
@@ -285,7 +297,10 @@ class _TabPainter extends CustomPainter {
 
   void _paintNote(Canvas canvas, TabNote n, Offset center, double r) {
     final ghost = n.dynamic == Dynamic.ghost;
-    final radius = ghost ? r * 0.75 : r;
+    final active = n.state == TabNoteState.active;
+    final radius = (ghost ? r * 0.75 : r) * (active ? 1 + 0.2 * pulse : 1);
+    // Towards the text colour, which stands out in both themes.
+    final activeColor = Color.lerp(AppColors.target, color, 0.7 * pulse)!;
     if (n.state == TabNoteState.hidden) {
       canvas.drawCircle(
         center,
@@ -299,12 +314,12 @@ class _TabPainter extends CustomPainter {
       return;
     }
     final fill = noteColor(n.note);
-    if (n.state == TabNoteState.active) {
+    if (active) {
       canvas.drawCircle(
         center,
         radius * 1.35,
         Paint()
-          ..color = AppColors.target.withValues(alpha: 0.5)
+          ..color = AppColors.target.withValues(alpha: 0.4 + 0.4 * pulse)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
       );
     }
@@ -320,7 +335,7 @@ class _TabPainter extends CustomPainter {
       _text(canvas, noteLabel(n.note), center, radius * 1.05, AppColors.night);
     }
     final ring = switch (n.state) {
-      TabNoteState.active => AppColors.target,
+      TabNoteState.active => activeColor,
       TabNoteState.correct => AppColors.correct,
       TabNoteState.wrong => AppColors.wrong,
       _ => null,
@@ -409,5 +424,6 @@ class _TabPainter extends CustomPainter {
       old.noteSize != noteSize ||
       old.countHeight != countHeight ||
       old.color != color ||
-      old.textStyle != textStyle;
+      old.textStyle != textStyle ||
+      old.pulse != pulse;
 }

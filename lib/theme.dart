@@ -16,6 +16,9 @@ abstract final class AppColors {
   static const wrong = Color(0xFFC9736A);
   static const unsure = Color(0xFFE3C35A);
   static const target = Color(0xFF6FB7C9);
+
+  /// What [target] pulsates to on the dark shell of the handpan diagram.
+  static const targetBright = Color(0xFFDDF8FF);
   static const steel = Color(0xFF4A5560);
 }
 

@@ -6,10 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../instrument/handpan_scale.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
+import 'motion.dart';
 import 'tab_view.dart' show noteColor, noteLabel;
 
 enum FieldMark {
-  /// The note to play now.
+  /// The note to play now; pulsates in size and colour.
   target,
 
   /// A note coming up next (dimmer than target).
@@ -54,6 +55,10 @@ class HandpanDiagram extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final targets = [
+      for (final MapEntry(:key, :value) in marks.entries)
+        if (value == FieldMark.target) key,
+    ];
     return AspectRatio(
       aspectRatio: 1,
       child: LayoutBuilder(
@@ -88,16 +93,21 @@ class HandpanDiagram extends StatelessWidget {
                   duration: const Duration(milliseconds: 250),
                   key: ValueKey('$marks $sequence'),
                   // A new painter per frame so the animation repaints.
-                  builder: (context, t, _) => CustomPaint(
-                    size: size,
-                    painter: _HandpanPainter(
-                      scale: scale,
-                      marks: marks,
-                      sequence: sequence,
-                      showNames: showNames,
-                      textStyle: painter.textStyle,
-                      pulse: t,
-                      reveal: reveal,
+                  builder: (context, t, _) => Pulsating(
+                    active: targets.isNotEmpty,
+                    trigger: targets.join(','),
+                    builder: (context, targetPulse) => CustomPaint(
+                      size: size,
+                      painter: _HandpanPainter(
+                        scale: scale,
+                        marks: marks,
+                        sequence: sequence,
+                        showNames: showNames,
+                        textStyle: painter.textStyle,
+                        pulse: t,
+                        targetPulse: targetPulse,
+                        reveal: reveal,
+                      ),
                     ),
                   ),
                 ),
@@ -138,6 +148,7 @@ class _HandpanPainter extends CustomPainter {
     required this.textStyle,
     this.sequence = const [],
     this.pulse = 1,
+    this.targetPulse = 0,
     this.reveal = 1,
   });
 
@@ -149,6 +160,10 @@ class _HandpanPainter extends CustomPainter {
 
   /// Progress of the mark animation, 0..1.
   final double pulse;
+
+  /// How far the target is into its pulse, 0 (normal) to 1 (largest and
+  /// brightest).
+  final double targetPulse;
 
   /// How much of the [sequence] arrows is drawn, 0..1.
   final double reveal;
@@ -183,7 +198,11 @@ class _HandpanPainter extends CustomPainter {
   }
 
   Color? _markColor(FieldMark? mark) => switch (mark) {
-    FieldMark.target => AppColors.target,
+    FieldMark.target => Color.lerp(
+      AppColors.target,
+      AppColors.targetBright,
+      targetPulse,
+    ),
     FieldMark.upcoming => AppColors.target.withValues(alpha: 0.35),
     FieldMark.correct => AppColors.correct,
     FieldMark.wrong => AppColors.wrong,
@@ -225,16 +244,23 @@ class _HandpanPainter extends CustomPainter {
         ..color = const Color(0xFF8A949C),
     );
 
-    for (final field in _fields(size)) {
-      final mark = marks[field.note.index];
-      final markColor = _markColor(mark);
+    bool isTarget(_Field f) => marks[f.note.index] == FieldMark.target;
+    final fields = _fields(size);
+    // Targets last, so they grow over their neighbours.
+    for (final field in [
+      ...fields.where((f) => !isTarget(f)),
+      ...fields.where(isTarget),
+    ]) {
+      final target = isTarget(field);
+      final markColor = _markColor(marks[field.note.index]);
+      final fieldScale = target ? 1 + 0.25 * targetPulse : 1.0;
       canvas.save();
       canvas.translate(field.center.dx, field.center.dy);
       canvas.rotate(field.angle);
       final rect = Rect.fromCenter(
         center: Offset.zero,
-        width: field.radiusX * 2,
-        height: field.radiusY * 2,
+        width: field.radiusX * 2 * fieldScale,
+        height: field.radiusY * 2 * fieldScale,
       );
       if (markColor != null) {
         final grow = 1 + 0.25 * pulse;
@@ -264,14 +290,14 @@ class _HandpanPainter extends CustomPainter {
         rect,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
+          ..strokeWidth = target ? 3 : 1.5
           ..color = markColor ?? const Color(0xFF8A949C),
       );
       canvas.restore();
 
       // The field number (D for the ding) in the note's colour, as in tab
       // notation.
-      final label = r * 0.075;
+      final label = r * 0.075 * fieldScale;
       canvas.drawCircle(
         field.center,
         label,
@@ -452,6 +478,7 @@ class _HandpanPainter extends CustomPainter {
       !listEquals(old.sequence, sequence) ||
       !mapEquals(old.marks, marks) ||
       old.pulse != pulse ||
+      old.targetPulse != targetPulse ||
       old.reveal != reveal ||
       old.showNames != showNames ||
       old.textStyle != textStyle;

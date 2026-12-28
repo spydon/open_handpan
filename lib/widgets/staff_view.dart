@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../curriculum/models.dart';
 import '../instrument/handpan_scale.dart';
 import '../theme.dart';
+import 'motion.dart';
 
 enum StaffNoteState { normal, active, correct, wrong, hidden }
 
@@ -50,18 +51,25 @@ class StaffView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final active = notes.indexWhere((n) => n.state == StaffNoteState.active);
     final color = theme.colorScheme.onSurface;
     return SizedBox(
       height: height,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _StaffPainter(
-          scale: scale,
-          notes: notes,
-          playhead: playhead,
-          barLines: barLines,
-          color: color,
-          labelStyle: theme.textTheme.labelLarge ?? const TextStyle(),
+      child: Pulsating(
+        active: active >= 0,
+        trigger: active,
+        builder: (context, pulse) => CustomPaint(
+          size: Size.infinite,
+          painter: _StaffPainter(
+            scale: scale,
+            notes: notes,
+            playhead: playhead,
+            barLines: barLines,
+            color: color,
+            labelStyle: theme.textTheme.labelLarge ?? const TextStyle(),
+            pulse: pulse,
+          ),
         ),
       ),
     );
@@ -91,6 +99,7 @@ class _StaffPainter extends CustomPainter {
     required this.barLines,
     required this.color,
     required this.labelStyle,
+    required this.pulse,
   });
 
   final HandpanScale scale;
@@ -99,6 +108,9 @@ class _StaffPainter extends CustomPainter {
   final List<double> barLines;
   final Color color;
   final TextStyle labelStyle;
+
+  /// How far the active note is into its pulse, 0..1.
+  final double pulse;
 
   /// Steps above the bottom staff line (E4 written = E3 sounding).
   int _step(int midi) {
@@ -135,7 +147,7 @@ class _StaffPainter extends CustomPainter {
 
   Color _stateColor(StaffNoteState state) => switch (state) {
     StaffNoteState.normal => color,
-    StaffNoteState.active => AppColors.target,
+    StaffNoteState.active => Color.lerp(AppColors.target, color, 0.4 * pulse)!,
     StaffNoteState.correct => AppColors.correct,
     StaffNoteState.wrong => AppColors.wrong,
     StaffNoteState.hidden => Colors.transparent,
@@ -179,13 +191,14 @@ class _StaffPainter extends CustomPainter {
       if (n.state == StaffNoteState.hidden) continue;
       final c = _stateColor(n.state);
       final x = xOf(n.x);
+      final grow = n.state == StaffNoteState.active ? 1 + 0.35 * pulse : 1.0;
       if (n.note == tak) {
         // Percussive hit: x notehead on the top space.
         _glyph(
           canvas,
           _noteheadX,
-          Offset(x - space * 0.6, bottom - 3.5 * space),
-          fontSize,
+          Offset(x - space * 0.6 * grow, bottom - 3.5 * space),
+          fontSize * grow,
           c,
         );
       } else {
@@ -219,7 +232,13 @@ class _StaffPainter extends CustomPainter {
           _glyph(canvas, _parenLeft, Offset(x - space * 1.0, y), fontSize, c);
           _glyph(canvas, _parenRight, Offset(x + space * 0.65, y), fontSize, c);
         }
-        _glyph(canvas, _noteheadBlack, Offset(x - space * 0.6, y), fontSize, c);
+        _glyph(
+          canvas,
+          _noteheadBlack,
+          Offset(x - space * 0.6 * grow, y),
+          fontSize * grow,
+          c,
+        );
       }
       if (n.dynamic == Dynamic.accent) {
         // Above the staff, or above the note when it is higher.

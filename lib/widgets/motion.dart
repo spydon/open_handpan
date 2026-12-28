@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// Shared timing for the app's animations: calm, short and consistent.
@@ -215,5 +217,70 @@ class Pop extends StatelessWidget {
     builder: (context, scale, child) =>
         Transform.scale(scale: scale, child: child),
     child: child,
+  );
+}
+
+/// Rebuilds with a value that swings between 1 and 0 for as long as [active],
+/// to draw attention to something. It starts at 1, and starts over whenever
+/// [trigger] changes, so a new thing stands out right away.
+///
+/// The value stays 0 when not active, and 1 when motion is reduced.
+class Pulsating extends StatefulWidget {
+  const Pulsating({
+    required this.active,
+    required this.builder,
+    this.trigger,
+    super.key,
+  });
+
+  final bool active;
+  final Object? trigger;
+  final Widget Function(BuildContext context, double value) builder;
+
+  @override
+  State<Pulsating> createState() => _PulsatingState();
+}
+
+class _PulsatingState extends State<Pulsating>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  );
+
+  void _restart() {
+    _controller.value = 0;
+    if (widget.active && !Motion.reduced(context)) _controller.repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _restart();
+  }
+
+  @override
+  void didUpdateWidget(Pulsating old) {
+    super.didUpdateWidget(old);
+    if (old.active != widget.active || old.trigger != widget.trigger) {
+      _restart();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => widget.builder(
+        context,
+        widget.active ? (1 + math.cos(_controller.value * 2 * math.pi)) / 2 : 0,
+      ),
+    ),
   );
 }
