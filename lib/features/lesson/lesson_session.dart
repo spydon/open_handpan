@@ -227,7 +227,7 @@ class LessonSession extends ChangeNotifier {
     // longer than the timing window before judging.
     final endBeat =
         rhythm.lengthInBeats +
-        (rhythm.windowMs + _detectionDelayMs) / rhythm.msPerBeat;
+        (rhythm.windowMs + detectionDelayMs) / rhythm.msPerBeat;
     if (phase == ExercisePhase.playing && beat > endBeat) {
       _timer?.cancel();
       _finishRhythm(rhythm);
@@ -235,7 +235,8 @@ class LessonSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  static const _detectionDelayMs = 350;
+  /// How long after a strike it can take until it is reported.
+  static const detectionDelayMs = 350;
 
   void _finishRhythm(Rhythm rhythm) {
     final results = judgeRhythm(rhythm, rhythmPlayed);

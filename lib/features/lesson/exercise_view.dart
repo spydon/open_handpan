@@ -305,7 +305,12 @@ class _RhythmNotation extends ConsumerWidget {
             (p.timeMs - expectedMs).abs() <= rhythm.windowMs,
       );
       if (played) return true;
-      if (beat * rhythm.msPerBeat > expectedMs + rhythm.windowMs) return false;
+      // Strikes are reported a while after they happen, so don't call it a
+      // miss before a strike at the end of the window would be known.
+      if (beat * rhythm.msPerBeat >
+          expectedMs + rhythm.windowMs + LessonSession.detectionDelayMs) {
+        return false;
+      }
       return null;
     }
 
