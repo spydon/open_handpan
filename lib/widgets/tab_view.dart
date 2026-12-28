@@ -22,7 +22,7 @@ const _fieldColors = [
   Color(0xFF8FD18A), // 4 green
   Color(0xFFC39BEA), // 5 purple
   Color(0xFF7EC8E3), // 6 sky
-  Color(0xFFA3AAF2), // 7 periwinkle
+  Color(0xFF5B8DEF), // 7 blue
   Color(0xFF6FD3C1), // 8 teal
   Color(0xFFC2D86A), // 9 lime
 ];
