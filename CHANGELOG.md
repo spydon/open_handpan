@@ -1,3 +1,21 @@
+## 0.1.2 - 2026-12-28
+
+### Features
+
+ - **lesson**: double the rhythm basics lessons, the first five with a metronome. ([9cf53260](https://github.com/spydon/open_handpan/commit/9cf5326083b6d6983237ad9ede5efba9350822f69d240be66b215c97442523b4))
+ - **audio**: add a metronome that can click while the player plays. ([dee42b39](https://github.com/spydon/open_handpan/commit/dee42b390845adf46f316db7fca2d78ca8a152af66febd7a0eeca963e022ac5b))
+ - **lesson**: pulsate the note to play next in size and color. ([d09ece9a](https://github.com/spydon/open_handpan/commit/d09ece9aec0e69024d9ad0b410a82fb04703f57dbd11280ba5169efb36c3eef2))
+
+### Bug Fixes
+
+ - **lesson**: make the colors of notes 5 and 7 easier to tell apart. ([2f627e6f](https://github.com/spydon/open_handpan/commit/2f627e6fac3ecc9b4c0f5acae5986baebbd6d1676f55631344cac0bb6f40956e))
+ - **lesson**: dim the upcoming note on the handpan diagram. ([8d07bb3f](https://github.com/spydon/open_handpan/commit/8d07bb3f08edc4c0fa66a90c5d634e8a9627124d182c3a3e381af50e9fc93314))
+ - **lesson**: give two stars from 80% accuracy. ([0d5a37e4](https://github.com/spydon/open_handpan/commit/0d5a37e4378ceb69703ee6917a7fa5ccbb6ccc2d6b4110eb81172995221339fa))
+
+### Documentation
+
+ - spell out how commits become the changelog and where to release from. ([d909e112](https://github.com/spydon/open_handpan/commit/d909e112367c42991c4df3737f4d15ec3e2b5c701dba2f53dfaefa9996b148de))
+
 ## 0.1.1 - 2026-12-22
 
 ### Features
