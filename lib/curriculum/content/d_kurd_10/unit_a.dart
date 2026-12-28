@@ -207,9 +207,15 @@ final unitA = Unit(
           rhythm('0:2 - 4 0:2 6 -', bpm: 70),
         ]),
         lesson('a4.l4', 'Eighth notes', [
-          rhythm('0 4:1/2 4:1/2 0 5:1/2 5:1/2', bpm: 60, repeat: 2),
-          rhythm('0:1/2 4:1/2 5:1/2 6:1/2 0 -', bpm: 60, repeat: 2),
-          rhythm('0 4:1/2 5:1/2 6:1/2 5:1/2 4', bpm: 65, repeat: 2),
+          rhythm(
+            '0 0 0:1/2 0:1/2 0',
+            bpm: 50,
+            repeat: 2,
+            instruction: 'Two even strikes in one beat: count "three-and"',
+          ),
+          rhythm('0 0:1/2 0:1/2 0 0:1/2 0:1/2', bpm: 50, repeat: 2),
+          rhythm('0 4:1/2 4:1/2 0 -', bpm: 50, repeat: 2),
+          rhythm('0 4:1/2 4:1/2 0 5:1/2 5:1/2', bpm: 55, repeat: 2),
         ]),
         lesson('a4.l9', 'Long and short', [
           rhythm(
@@ -225,7 +231,7 @@ final unitA = Unit(
         lesson('a4.cp', 'Checkpoint', [
           rhythm('0 4 0 5', bpm: 70, repeat: 2),
           rhythm('0:2 4 5 6:2 -:2', bpm: 70),
-          rhythm('0 4:1/2 5:1/2 6:1/2 5:1/2 4', bpm: 70, repeat: 2),
+          rhythm('0 4:1/2 4:1/2 0 5:1/2 5:1/2', bpm: 60, repeat: 2),
         ], checkpoint: true),
       ],
     ),
