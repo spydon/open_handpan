@@ -9,6 +9,9 @@
   bump and `CHANGELOG.md` from them, and CI rejects other messages
   (`tool/check_commit_message.sh`; local hook via
   `git config core.hooksPath .githooks`).
+- No AI attribution in commit messages or authors (`Co-Authored-By: Claude`,
+  "Generated with ..."): the same hook rejects it
+  (`tool/check_ai_attribution.sh`), and CI rejects it in pull requests.
 - One logical change per commit: each `feat`/`fix` subject becomes a line in
   the changelog, so write it as one (lowercase, no trailing period, with a
   scope such as `audio`, `lesson` or `calibration` where it helps). Use

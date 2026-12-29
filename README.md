@@ -95,6 +95,9 @@ check locally with:
 git config core.hooksPath .githooks
 ```
 
+The hook also rejects AI attribution, such as `Co-Authored-By: Claude`
+trailers, which a separate workflow checks for in pull requests.
+
 Releases are cut with [Melos](https://melos.invertase.dev), which picks the next
 version from the commits since the last tag, updates `pubspec.yaml` and
 `CHANGELOG.md`, commits and tags `vX.Y.Z`:
