@@ -1,0 +1,17 @@
+name: No AI Attribution
+
+on:
+  pull_request:
+    # `edited` runs the check again when the description changes.
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    name: Check for AI attribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: bluefireteam/no-ai-attribution-action@v1
